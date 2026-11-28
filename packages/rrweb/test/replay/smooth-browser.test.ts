@@ -76,6 +76,91 @@ describe('cursor.smooth', () => {
   });
 });
 
+describe('smoothScroll', () => {
+  vi.setConfig({ testTimeout: 20_000, hookTimeout: 30_000 });
+  let browser: puppeteer.Browser;
+  let code: string;
+
+  beforeAll(async () => {
+    browser = await launchPuppeteer();
+    code = fs.readFileSync(
+      path.resolve(__dirname, '../../dist/rrweb.umd.cjs'),
+      'utf8',
+    );
+  });
+  afterAll(async () => browser.close());
+
+  it('seeks instantly when the page uses CSS scroll-behavior: smooth', async () => {
+    const page = await browser.newPage();
+    await page.goto('about:blank');
+    await page.evaluate(code);
+    const smooth = JSON.stringify(scrollEvents)
+      .replace('"lang":"en"', '"lang":"en","style":"scroll-behavior: smooth"')
+      .replace(
+        'overflow: scroll;',
+        'overflow: scroll; scroll-behavior: smooth;',
+      );
+    await page.evaluate(`let events = ${smooth}`);
+    const r = await page.evaluate(`(() => {
+      const replayer = new rrweb.Replayer(events, { smoothScroll: true });
+      const doc = replayer.iframe.contentDocument;
+      replayer.pause(1200);
+      const container = doc.getElementById('container').scrollTop;
+      replayer.pause(1600);
+      return { container, document: doc.defaultView.scrollY };
+    })()`);
+    expect(r).toEqual({ container: 2500, document: 250 });
+    await page.close();
+  });
+
+  it('keeps a still cursor in place when the page scrolls a nested iframe', async () => {
+    const t0 = iframeEvents[0].timestamp;
+    const ev = JSON.parse(JSON.stringify(iframeEvents.slice(0, 5)));
+    const body = ev[3].data.node.childNodes[1].childNodes[1];
+    body.attributes = { style: 'height: 5000px; margin: 0' };
+    body.childNodes[0].attributes = { style: 'margin-top: 300px' };
+    ev.push({
+      type: EventType.IncrementalSnapshot,
+      data: {
+        source: IncrementalSource.MouseMove,
+        positions: [{ x: 20, y: 20, id: 14, timeOffset: 0 }],
+      },
+      timestamp: t0 + 600,
+    });
+    for (let i = 0; i <= 10; i++)
+      ev.push({
+        type: EventType.IncrementalSnapshot,
+        data: { source: IncrementalSource.Scroll, id: 1, x: 0, y: i * 20 },
+        timestamp: t0 + 1000 + i * 100,
+      });
+    const page = await browser.newPage();
+    await page.goto('about:blank');
+    await page.evaluate(code);
+    await page.evaluate(`let events = ${JSON.stringify(ev)}`);
+    const tops = await page.evaluate(`(async () => {
+      const replayer = new rrweb.Replayer(events, { cursor: { smooth: true }, smoothScroll: true });
+      replayer.play(800);
+      const m = document.querySelector('.replayer-mouse');
+      const doc = replayer.iframe.contentDocument;
+      const seen = new Set();
+      const scrolls = new Set();
+      const frames = new Set();
+      const start = performance.now();
+      while (performance.now() - start < 1500) {
+        await new Promise((r) => requestAnimationFrame(r));
+        seen.add(m.style.top);
+        scrolls.add(doc.defaultView.scrollY);
+        frames.add(doc.querySelector('iframe').getBoundingClientRect().top);
+      }
+      return { tops: [...seen].filter(Boolean), scrolls: scrolls.size, frames: frames.size };
+    })()`);
+    expect(tops.tops.length).toBe(1);
+    expect(tops.scrolls).toBeGreaterThan(1);
+    expect(tops.frames).toBeGreaterThan(1);
+    await page.close();
+  });
+});
+
 describe('mouseTail.taper', () => {
   vi.setConfig({ testTimeout: 20_000, hookTimeout: 30_000 });
   let browser: puppeteer.Browser;

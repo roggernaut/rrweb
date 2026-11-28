@@ -4,7 +4,12 @@ import {
   MouseInteractions,
   ReplayerEvents,
 } from '@rrweb/types';
-import type { DocumentDimension, eventWithTime } from '@rrweb/types';
+import type {
+  DocumentDimension,
+  eventWithTime,
+  fullSnapshotEvent,
+  scrollData,
+} from '@rrweb/types';
 import { getBaseDimension } from '../utils';
 import type { playerConfig } from '../types';
 import type { Replayer } from './index';
@@ -17,12 +22,26 @@ export type CursorSample = {
   /** A discontinuous pointer placement begins a new interpolation interval. */
   jump?: boolean;
 };
-export type SmoothMode = { cursor: boolean };
+export type ScrollGlide =
+  // the next scroll is at the same time, so there is nothing to glide
+  | { kind: 'instant'; x: number; y: number }
+  | {
+      kind: 'timed';
+      fx: number;
+      fy: number;
+      tx: number;
+      ty: number;
+      t0: number;
+      t1: number;
+    };
+
+export type SmoothMode = { cursor: boolean; scroll: boolean };
 
 export const smoothMode = (
-  config: Pick<playerConfig, 'cursor'>,
+  config: Pick<playerConfig, 'cursor' | 'smoothScroll'>,
 ): SmoothMode => ({
   cursor: config.cursor?.smooth === true,
+  scroll: config.smoothScroll === true,
 });
 
 /**
@@ -35,6 +54,10 @@ export type CastPhase = 'timer' | 'seek' | 'catch-up';
 export const REST_GAP_MS = 250;
 /** Time a resting cursor takes to reach the next sample. */
 export const TRAVEL_MS = 140;
+/** Scroll samples further apart than this are not interpolated. */
+export const SCROLL_GLIDE_MAX_GAP_MS = 400;
+/** How often drifted scroll positions are re-applied. */
+export const SCROLL_GUARD_MS = 200;
 export const TRAIL_HEAD_SCALE = 1.3;
 
 /** Smoothed cursor speed; falls faster than it rises so the halo recovers quickly. */
@@ -145,6 +168,68 @@ export function headAt(s: CursorSample[], t: number) {
 /** Retired samples are dropped from the buffer in one go past this many. */
 const COMPACT_AT = 1024;
 
+type ScrollEvent = eventWithTime & { data: scrollData };
+
+/** The glide from one scroll to the next on the same target. */
+export function glideBetween(from: ScrollEvent, to: ScrollEvent): ScrollGlide {
+  if (to.timestamp <= from.timestamp)
+    return { kind: 'instant', x: to.data.x, y: to.data.y };
+  return {
+    kind: 'timed',
+    fx: from.data.x,
+    fy: from.data.y,
+    tx: to.data.x,
+    ty: to.data.y,
+    t0: from.timestamp,
+    t1: to.timestamp,
+  };
+}
+
+export function glideAt(g: ScrollGlide, t: number) {
+  if (g.kind === 'instant') return { x: g.x, y: g.y, done: true };
+  const u = Math.min(1, Math.max(0, (t - g.t0) / (g.t1 - g.t0)));
+  return {
+    x: g.fx + (g.tx - g.fx) * u,
+    y: g.fy + (g.ty - g.fy) * u,
+    done: u >= 1,
+  };
+}
+
+export type NextScroll =
+  | { kind: 'next'; event: ScrollEvent }
+  | { kind: 'awaiting-event' }
+  | { kind: 'rest-gap' }
+  // a new page reuses node ids, so its scroll is not the old page's
+  | { kind: 'snapshot-boundary' };
+
+export function findNextScroll(
+  events: eventWithTime[],
+  e: eventWithTime,
+  id: number,
+): NextScroll {
+  let lo = 0;
+  let hi = events.length;
+  while (lo < hi) {
+    const mid = (lo + hi) >> 1;
+    if (events[mid].timestamp <= e.timestamp) lo = mid + 1;
+    else hi = mid;
+  }
+  for (let i = lo; i < events.length; i++) {
+    const n = events[i];
+    if (n.timestamp - e.timestamp > SCROLL_GLIDE_MAX_GAP_MS)
+      return { kind: 'rest-gap' };
+    if (n.type === EventType.FullSnapshot) return { kind: 'snapshot-boundary' };
+    if (
+      n.type === EventType.IncrementalSnapshot &&
+      n.data.source === IncrementalSource.Scroll &&
+      n.data.id === id
+    )
+      return { kind: 'next', event: n as ScrollEvent };
+  }
+  return { kind: 'awaiting-event' };
+}
+
+/** Strokes pts as segments whose width grows from 0 at pts[0] to TRAIL_HEAD_SCALE * lineWidth at the last point. */
 export function drawTaperedTrail(
   ctx: Pick<
     CanvasRenderingContext2D,
@@ -218,9 +303,47 @@ type Space = { doc: Document; base: DocumentDimension };
 
 type Placement = { kind: 'measured'; doc: Document } | { kind: 'fallback' };
 
+/**
+ * Where a recorded scroll position stands. Corrections come only from the
+ * scrolls and snapshots the replayer casts. Only an unchecked one is tried:
+ * one whose page has changed layout since it fell short. The viewer owns
+ * the scroll once they scroll, and the correction is released.
+ */
+type ScrollCorrection =
+  // a seek applies the scroll at Flush, so its outcome is read then
+  | { kind: 'awaiting-flush'; x: number; y: number }
+  | { kind: 'unchecked'; x: number; y: number }
+  // the page stopped short; waits for a layout change
+  | { kind: 'awaiting-layout'; x: number; y: number }
+  // its target is missing; waits for a layout change
+  | { kind: 'unavailable'; x: number; y: number }
+  // a glide sets the target until its next scroll, which replaces this
+  | { kind: 'awaiting-glide' }
+  | { kind: 'settled' }
+  | { kind: 'released' };
+
+/**
+ * Input with which the viewer can scroll the replayed page. It hands a target
+ * to the viewer only once a scroll follows it.
+ */
+const VIEWER_INPUT = ['wheel', 'touchmove', 'keydown', 'pointerdown'];
+
+/** A seek sample's space, read again at Flush, which may create its target. */
 type ProvisionalSpace =
   | { kind: 'measured'; space: Space }
   | { kind: 'unmeasured' };
+
+const LAYOUT_SOURCES = new Set([
+  IncrementalSource.Mutation,
+  IncrementalSource.ViewportResize,
+  IncrementalSource.StyleSheetRule,
+  IncrementalSource.StyleDeclaration,
+  IncrementalSource.AdoptedStyleSheet,
+]);
+
+type CorrectionLoop =
+  | { kind: 'idle' }
+  | { kind: 'waiting'; timeout: ReturnType<typeof setTimeout> };
 
 type Lifecycle =
   | { kind: 'stopped' }
@@ -234,8 +357,22 @@ type CursorTracking =
       speed: number;
     };
 
+/**
+ * Drives the cursor.smooth and smoothScroll options from the replayer's events:
+ * rebuilds its state on Start, follows casts after that, and moves the cursor
+ * and scroll offsets every animation frame while playing.
+ */
 export class SmoothReplay {
   private samples: CursorSample[] = [];
+  private corrections = new Map<number, ScrollCorrection>();
+  private correctionLoop: CorrectionLoop = { kind: 'idle' };
+  /**
+   * Documents whose image and font loads, viewer input and scrolls are
+   * listened to: the replayed page and the iframes scrolls are corrected in.
+   */
+  private pages = new Map<Document, FontFaceSet | undefined>();
+  private viewerInput: 'none' | 'awaiting-scroll' = 'none';
+  private gliding = new Set<number>();
   private head = 0;
   private lifecycle: Lifecycle = { kind: 'stopped' };
   private tracking: CursorTracking = { kind: 'uninitialized' };
@@ -248,9 +385,11 @@ export class SmoothReplay {
   private provisional = new Map<CursorSample, ProvisionalSpace>();
   /** Samples queued from each pointer event, so a cast never queues them twice. */
   private queued = new WeakMap<eventWithTime, CursorSample[]>();
+  /** Last scroll applied to each target, from which its glide is derived. */
+  private lastScroll = new Map<number, ScrollEvent>();
   /* Full snapshot times bound interpolation. A checkout can rebuild the same page. */
   private snapshots: number[] = [];
-  mode: SmoothMode = { cursor: false };
+  mode: SmoothMode = { cursor: false, scroll: false };
 
   constructor(
     private replayer: Replayer,
@@ -264,7 +403,13 @@ export class SmoothReplay {
     // A replay after finish can start over without a PlayBack event. Measure the rebuilt
     // spaces again.
     replayer.on(ReplayerEvents.Finish, () => (this.spaces = new WeakMap()));
-    replayer.on(ReplayerEvents.Destroy, () => this.stop());
+    replayer.on(ReplayerEvents.Destroy, () => {
+      this.stop();
+      this.corrections.clear();
+      this.scheduleCorrections();
+      this.unlistenPages();
+    });
+    replayer.on(ReplayerEvents.LoadStylesheetEnd, () => this.layoutChanged());
     // Runs after the replayer's own Flush handler has applied the virtual DOM.
     replayer.on(ReplayerEvents.Flush, () => {
       for (const [sample, p] of this.provisional) {
@@ -273,6 +418,9 @@ export class SmoothReplay {
         if (space) this.spaces.set(sample, space);
       }
       this.provisional.clear();
+      for (const [id, c] of this.corrections)
+        if (c.kind === 'awaiting-flush') this.settle(id, c.x, c.y);
+      this.scheduleCorrections();
     });
     // The player pauses for a stall or a loading stylesheet without a Pause
     // event, so the animation follows the player state itself.
@@ -287,20 +435,40 @@ export class SmoothReplay {
       )
         this.seed();
       else this.reconcile();
+      this.scheduleCorrections();
+    });
+    replayer.on(ReplayerEvents.FullsnapshotRebuilded, (e) => {
+      if (!this.mode.scroll) return;
+      this.unlistenPages();
+      const doc = this.replayer.iframe?.contentDocument;
+      if (doc) this.listenTo(doc);
+      this.trackSnapshot(e as fullSnapshotEvent);
     });
     this.configure();
   }
 
   configure() {
     const mode = smoothMode(this.replayer.config);
-    if (mode.cursor === this.mode.cursor) return;
+    if (mode.cursor === this.mode.cursor && mode.scroll === this.mode.scroll)
+      return;
+    if (mode.scroll && !this.mode.scroll) {
+      const doc = this.replayer.iframe?.contentDocument;
+      if (doc) this.listenTo(doc);
+    }
     this.mode = mode;
     this.mouse.classList.toggle('smooth', mode.cursor);
+    if (!mode.scroll) {
+      this.unlistenPages();
+      this.corrections.clear();
+      this.lastScroll.clear();
+      this.gliding.clear();
+      this.scheduleCorrections();
+    }
     this.seed();
   }
 
   private get enabled() {
-    return this.mode.cursor;
+    return this.mode.cursor || this.mode.scroll;
   }
 
   private now() {
@@ -323,7 +491,8 @@ export class SmoothReplay {
 
   /**
    * Rebuilds the cursor samples from the events at the current time, then
-   * runs.
+   * runs. Scroll state follows the casts, so a resume keeps it and a stall
+   * leaves out the scrolls it held back.
    */
   private seed() {
     this.snapshots.length = 0;
@@ -332,7 +501,7 @@ export class SmoothReplay {
     if (this.enabled)
       for (const e of this.replayer.service.state.context.events) {
         if (e.type === EventType.FullSnapshot) this.snapshots.push(e.timestamp);
-        else {
+        else if (this.mode.cursor) {
           const add = this.queued.get(e) ?? cursorSamples(e);
           if (!add.length) continue;
           this.queued.set(e, add);
@@ -349,7 +518,8 @@ export class SmoothReplay {
   /**
    * Takes in an event added during playback. Events at or before the current
    * time are cast right away and handled there; later ones join the cursor
-   * buffer now, before they are cast.
+   * buffer now, before they are cast. Scroll glides are derived from the
+   * events each frame, so they need nothing here.
    */
   added(e: eventWithTime) {
     if (!this.enabled) return;
@@ -364,7 +534,9 @@ export class SmoothReplay {
     }
     if (e.type !== EventType.IncrementalSnapshot) return;
     if (e.timestamp <= this.now()) return;
-    this.queue(e);
+    if (e.data.source === IncrementalSource.Scroll) {
+      if (this.lastScroll.has(e.data.id)) this.gliding.add(e.data.id);
+    } else if (this.mode.cursor) this.queue(e);
   }
 
   private queue(e: eventWithTime) {
@@ -379,7 +551,10 @@ export class SmoothReplay {
 
   cast(e: eventWithTime, phase: CastPhase) {
     if (e.type !== EventType.IncrementalSnapshot) return;
-    if (this.mode.cursor) {
+    if (LAYOUT_SOURCES.has(e.data.source)) this.layoutChanged();
+    if (e.data.source === IncrementalSource.Scroll) {
+      if (this.mode.scroll) this.trackScroll(e, e.data, phase);
+    } else if (this.mode.cursor) {
       // The page can remove a click's target right after it, as when a
       // modal closes, so record each sample's space while its target exists.
       // A mouse-move batch is cast at its first sample, so later samples are
@@ -397,6 +572,134 @@ export class SmoothReplay {
             delay: sample.t - baselineTime,
           });
       }
+    }
+  }
+
+  private trackSnapshot(e: fullSnapshotEvent) {
+    this.corrections.clear();
+    this.lastScroll.clear();
+    this.gliding.clear();
+    const { left: x, top: y } = e.data.initialOffset;
+    // the replayer scrolls a rebuilt page after this event
+    this.corrections.set(e.data.node.id, { kind: 'unchecked', x, y });
+    this.scheduleCorrections();
+  }
+
+  private trackScroll(e: eventWithTime, d: scrollData, phase: CastPhase) {
+    this.lastScroll.set(d.id, e as ScrollEvent);
+    this.gliding.add(d.id);
+    // this scroll's own scroll event is the replay's, not the viewer's
+    this.viewerInput = 'none';
+    const node = this.replayer.getMirror().getNode(d.id);
+    const doc = node && (node.ownerDocument ?? (node as Document));
+    if (doc) this.listenTo(doc);
+    if (phase === 'seek')
+      this.corrections.set(d.id, { kind: 'awaiting-flush', x: d.x, y: d.y });
+    else this.settle(d.id, d.x, d.y);
+    this.scheduleCorrections();
+  }
+
+  private settle(id: number, x: number, y: number) {
+    const cur = this.getScroll(id);
+    this.corrections.set(
+      id,
+      this.glideOf(id)
+        ? { kind: 'awaiting-glide' }
+        : !cur
+        ? { kind: 'unavailable', x, y }
+        : near(cur, { x, y })
+        ? { kind: 'settled' }
+        : { kind: 'awaiting-layout', x, y },
+    );
+  }
+
+  private layoutChanged() {
+    for (const [id, c] of this.corrections)
+      if (c.kind === 'awaiting-layout' || c.kind === 'unavailable')
+        this.corrections.set(id, { ...c, kind: 'unchecked' });
+    this.scheduleCorrections();
+  }
+
+  private onLoad = () => this.layoutChanged();
+
+  private onViewerInput = () => (this.viewerInput = 'awaiting-scroll');
+
+  /** A scroll right after viewer input hands its target to the viewer. */
+  private onScroll = (e: Event) => {
+    if (this.viewerInput !== 'awaiting-scroll') return;
+    const mirror = this.replayer.getMirror();
+    for (const id of this.corrections.keys())
+      if (mirror.getNode(id) === e.target) {
+        this.corrections.set(id, { kind: 'released' });
+        this.gliding.delete(id);
+      }
+    this.scheduleCorrections();
+  };
+
+  private listenTo(doc: Document) {
+    if (this.pages.has(doc)) return;
+    // an iframe's document is replaced when it loads again
+    for (const old of this.pages.keys())
+      if (old !== doc && old.defaultView === null) this.unlisten(old);
+    // load and scroll do not bubble, so listen in the capture phase
+    doc.addEventListener('load', this.onLoad, true);
+    doc.addEventListener('scroll', this.onScroll, true);
+    // fonts report their loads on document.fonts
+    const fonts = (doc as Partial<Document>).fonts;
+    fonts?.addEventListener('loadingdone', this.onLoad);
+    for (const type of VIEWER_INPUT)
+      doc.addEventListener(type, this.onViewerInput, true);
+    this.pages.set(doc, fonts);
+  }
+
+  private unlisten(doc: Document) {
+    doc.removeEventListener('load', this.onLoad, true);
+    doc.removeEventListener('scroll', this.onScroll, true);
+    this.pages.get(doc)?.removeEventListener('loadingdone', this.onLoad);
+    for (const type of VIEWER_INPUT)
+      doc.removeEventListener(type, this.onViewerInput, true);
+    this.pages.delete(doc);
+  }
+
+  private unlistenPages() {
+    for (const doc of [...this.pages.keys()]) this.unlisten(doc);
+  }
+
+  private glideOf(id: number) {
+    const last = this.lastScroll.get(id);
+    if (!last) return null;
+    const next = findNextScroll(
+      this.replayer.service.state.context.events,
+      last,
+      id,
+    );
+    return next.kind === 'next' ? glideBetween(last, next.event) : null;
+  }
+
+  private scroller(id: number) {
+    const n = this.replayer.getMirror().getNode(id) as
+      | Document
+      | Element
+      | null;
+    const win = (n as Document | null)?.defaultView;
+    return win === undefined ? (n as Element | null) : win;
+  }
+
+  private getScroll(id: number) {
+    const t = this.scroller(id);
+    if (!t) return null;
+    return 'scrollX' in t
+      ? { x: t.scrollX, y: t.scrollY }
+      : { x: t.scrollLeft, y: t.scrollTop };
+  }
+
+  private setScroll(id: number, x: number, y: number) {
+    // its scroll event is the replay's, not the viewer's
+    this.viewerInput = 'none';
+    try {
+      this.scroller(id)?.scrollTo({ left: x, top: y, behavior: 'instant' });
+    } catch {
+      // the target may have been removed before its last scroll
     }
   }
 
@@ -434,6 +737,7 @@ export class SmoothReplay {
     };
     const t = this.now();
     if (this.mode.cursor) this.stepCursor(t);
+    if (this.mode.scroll) this.stepScroll(t);
   };
 
   /**
@@ -538,4 +842,66 @@ export class SmoothReplay {
       base: getBaseDimension(target, this.replayer.iframe),
     };
   }
+
+  private stepScroll(t: number) {
+    const { events } = this.replayer.service.state.context;
+    for (const id of this.gliding) {
+      const last = this.lastScroll.get(id);
+      const next = last && findNextScroll(events, last, id);
+      // waiting on a live event, within the window a next scroll can glide
+      if (
+        next?.kind === 'awaiting-event' &&
+        t - last!.timestamp <= SCROLL_GLIDE_MAX_GAP_MS
+      )
+        continue;
+      if (next?.kind !== 'next') {
+        this.gliding.delete(id);
+        continue;
+      }
+      const { x, y, done } = glideAt(glideBetween(last!, next.event), t);
+      this.setScroll(id, x, y);
+      if (done) this.gliding.delete(id);
+    }
+  }
+
+  /**
+   * Tries the unchecked corrections SCROLL_GUARD_MS after they become
+   * unchecked, while paused or after the end too. The timer runs only while
+   * one is unchecked and the player is not stalled, since a stall holds back
+   * the casts up to the time the positions are from.
+   */
+  private scheduleCorrections() {
+    const due =
+      !this.replayer.service.state.matches('stalled') &&
+      [...this.corrections.values()].some((c) => c.kind === 'unchecked');
+    const loop = this.correctionLoop;
+    if (!due && loop.kind === 'waiting') {
+      clearTimeout(loop.timeout);
+      this.correctionLoop = { kind: 'idle' };
+    } else if (due && loop.kind === 'idle')
+      this.correctionLoop = {
+        kind: 'waiting',
+        timeout: setTimeout(() => {
+          this.correctionLoop = { kind: 'idle' };
+          this.applyCorrections();
+          this.scheduleCorrections();
+        }, SCROLL_GUARD_MS),
+      };
+  }
+
+  private applyCorrections() {
+    for (const [id, c] of this.corrections) {
+      if (c.kind !== 'unchecked') continue;
+      if (this.glideOf(id)) {
+        this.corrections.set(id, { kind: 'awaiting-glide' });
+        continue;
+      }
+      const cur = this.getScroll(id);
+      if (cur && !near(cur, c)) this.setScroll(id, c.x, c.y);
+      this.settle(id, c.x, c.y);
+    }
+  }
 }
+
+const near = (a: { x: number; y: number }, b: { x: number; y: number }) =>
+  Math.abs(a.x - b.x) <= 1 && Math.abs(a.y - b.y) <= 1;

@@ -6,12 +6,17 @@ import {
   ReplayerEvents,
   type actionWithDelay,
   type eventWithTime,
+  type scrollData,
 } from '@rrweb/types';
 import { Replayer } from '../../src/replay';
 import {
   SmoothReplay,
   cursorAt,
   drawTaperedTrail,
+  findNextScroll,
+  glideAt,
+  glideBetween,
+  smoothMode,
   type CastPhase,
   haloScale,
   queueSamples,
@@ -109,6 +114,73 @@ describe('headAt', () => {
   });
 });
 
+describe('glideAt', () => {
+  it('interpolates linearly and reports completion', () => {
+    const g = {
+      kind: 'timed' as const,
+      fx: 0,
+      fy: 0,
+      tx: 100,
+      ty: 200,
+      t0: 1000,
+      t1: 1200,
+    };
+    expect(glideAt(g, 1100)).toEqual({ x: 50, y: 100, done: false });
+    expect(glideAt(g, 1300)).toEqual({ x: 100, y: 200, done: true });
+    expect(glideAt(g, 900).x).toBe(0);
+  });
+
+  it('is done at once between scrolls at the same time', () => {
+    const at = (y: number): eventWithTime & { data: scrollData } => ({
+      type: EventType.IncrementalSnapshot,
+      timestamp: 1000,
+      data: { source: IncrementalSource.Scroll, id: 1, x: 0, y },
+    });
+    expect(glideAt(glideBetween(at(0), at(50)), 1000)).toEqual({
+      x: 0,
+      y: 50,
+      done: true,
+    });
+  });
+});
+
+describe('findNextScroll', () => {
+  const scroll = (timestamp: number, id: number, y: number): eventWithTime => ({
+    type: EventType.IncrementalSnapshot,
+    timestamp,
+    data: { source: IncrementalSource.Scroll, id, x: 0, y },
+  });
+  const events = [
+    scroll(0, 1, 0),
+    scroll(100, 2, 5),
+    scroll(300, 1, 50),
+    scroll(1000, 1, 90),
+  ];
+
+  it('finds the next scroll on the same target within the gap', () => {
+    expect(findNextScroll(events, events[0], 1)).toEqual({
+      kind: 'next',
+      event: events[2],
+    });
+    expect(findNextScroll(events, events[2], 1)).toEqual({ kind: 'rest-gap' });
+    expect(findNextScroll(events, events[1], 2)).toEqual({ kind: 'rest-gap' });
+    expect(findNextScroll(events, events[3], 1)).toEqual({
+      kind: 'awaiting-event',
+    });
+  });
+
+  it('stops at a full snapshot, where a new page reuses the node ids', () => {
+    const page = {
+      type: EventType.FullSnapshot,
+      timestamp: 51,
+    } as eventWithTime;
+    const navigated = [scroll(0, 1, 1800), page, scroll(100, 1, 100)];
+    expect(findNextScroll(navigated, navigated[0], 1)).toEqual({
+      kind: 'snapshot-boundary',
+    });
+  });
+});
+
 describe('drawTaperedTrail', () => {
   it('widens each segment linearly up to the head width', () => {
     const widths: number[] = [];
@@ -170,6 +242,12 @@ const move = (
     })),
   },
 });
+const scrollTo = (timestamp: number, id: number, y: number): eventWithTime => ({
+  type: EventType.IncrementalSnapshot,
+  timestamp,
+  data: { source: IncrementalSource.Scroll, id, x: 0, y },
+});
+
 /** A SmoothReplay on a stand-in replayer whose clock and frames the test drives. */
 function harness(events: eventWithTime[], config: object) {
   let frame: FrameRequestCallback | null = null;
@@ -261,6 +339,7 @@ function harness(events: eventWithTime[], config: object) {
     emit(name: ReplayerEvents, payload?: unknown) {
       (handlers[name] ?? []).forEach((h) => h(payload));
     },
+    config: config as { smoothScroll?: boolean },
     iframe: replayer.iframe,
     cast(e: eventWithTime, at = e.timestamp, as = phase) {
       replayer.timer.timeOffset = at;
@@ -344,7 +423,44 @@ describe('SmoothReplay', () => {
     expect(h.left()).toBeLessThan(200);
   });
 
-  it('keeps the curve through a past batch after a pause', () => {
+  it('applies no scroll while a seek waits at a stall marker', () => {
+    const events = [scrollTo(1200, 5, 200)];
+    const h = harness(events, { smoothScroll: true });
+    const el = h.element();
+    h.nodes.set(5, el);
+    // Seeking to 1500 across a stall marker at 1000 stalls the player
+    // before Start.
+    vi.useFakeTimers();
+    h.setTime(1500);
+    h.setPlayer('stalled');
+    h.emit(ReplayerEvents.Start);
+    h.frameAt(1500);
+    h.frameAt(1800);
+    vi.advanceTimersByTime(1000);
+    // aborting the stall pauses with the scroll at 1200 still uncast
+    h.setPlayer('paused');
+    vi.advanceTimersByTime(1000);
+    vi.useRealTimers();
+    expect(el.scrollTo).not.toHaveBeenCalled();
+  });
+
+  it('extends the current scroll glide to a scroll added before its cast', () => {
+    const events = [scrollTo(1000, 5, 0)];
+    const h = harness(events, { smoothScroll: true });
+    const el = h.element();
+    h.nodes.set(5, el);
+    h.cast(events[0]);
+    h.setTime(1100);
+    const added = scrollTo(1200, 5, 200);
+    events.push(added);
+    h.smooth.added(added);
+    h.frameAt(1150);
+    expect(el.scrollTo).toHaveBeenLastCalledWith(
+      expect.objectContaining({ top: 150 }),
+    );
+  });
+
+  it('keeps the curve through a past batch after a pause or option change', () => {
     // The batch's first sample is the control point before 1000.
     const events = () => [
       move(1000, 3, 100, [{ x: 0, timeOffset: -100 }]),
@@ -369,6 +485,11 @@ describe('SmoothReplay', () => {
       h.emit(ReplayerEvents.Start);
     });
     expect(resumed).toBeCloseTo(played, 6);
+    const toggled = run((h) => {
+      h.config.smoothScroll = true;
+      h.smooth.configure();
+    });
+    expect(toggled).toBeCloseTo(played, 6);
   });
 });
 
@@ -377,6 +498,198 @@ describe('SmoothReplay states', () => {
     vi.useRealTimers();
     vi.unstubAllGlobals();
   });
+  const fakeTimers = () =>
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance'] });
+  const tick = (h: ReturnType<typeof harness>, t: number) => {
+    vi.advanceTimersByTime(250);
+    h.frameAt(t);
+  };
+
+  /** A scroll target the page clamps to `max` until its layout grows. */
+  const clamped = (h: ReturnType<typeof harness>, max: number) => {
+    const el = h.element();
+    const page = { max };
+    el.scrollTo.mockImplementation(({ top }: { top: number }) => {
+      el.scrollTop = Math.min(top, page.max);
+    });
+    h.nodes.set(5, el);
+    return { el, page };
+  };
+  const castScroll = (
+    h: ReturnType<typeof harness>,
+    el: ReturnType<ReturnType<typeof harness>['element']>,
+    e: eventWithTime,
+  ) => {
+    el.scrollTo({ top: (e.data as scrollData).y, behavior: 'instant' });
+    h.cast(e);
+  };
+  const corrections = (el: ReturnType<ReturnType<typeof harness>['element']>) =>
+    el.scrollTo.mock.calls.length - 1;
+  const mutation = (timestamp: number): eventWithTime => ({
+    type: EventType.IncrementalSnapshot,
+    timestamp,
+    data: {
+      source: IncrementalSource.Mutation,
+      texts: [],
+      attributes: [],
+      removes: [],
+      adds: [],
+    },
+  });
+  const scrollOf = (target: object) => {
+    const e = new Event('scroll');
+    Object.defineProperty(e, 'target', { value: target });
+    return e;
+  };
+  /** A replayed page whose loads and input the test can dispatch. */
+  const page = (h: ReturnType<typeof harness>) => {
+    const doc = Object.assign(new EventTarget(), { fonts: new EventTarget() });
+    h.iframe.contentDocument = doc;
+    h.emit(ReplayerEvents.FullsnapshotRebuilded, {
+      data: { node: { id: 1 }, initialOffset: { left: 0, top: 0 } },
+    });
+    return doc;
+  };
+
+  it('leaves a reached scroll alone when the viewer scrolls right after', () => {
+    fakeTimers();
+    const events = [scrollTo(1000, 5, 200)];
+    const h = harness(events, { smoothScroll: true });
+    const { el } = clamped(h, 1000);
+    castScroll(h, el, events[0]);
+    el.scrollTop = 50; // the viewer, within the first 200ms
+    h.cast(mutation(1050));
+    tick(h, 1100);
+    tick(h, 1300);
+    expect(corrections(el)).toBe(0);
+  });
+
+  it('stops trying an unreachable scroll until the layout changes', () => {
+    fakeTimers();
+    const events = [scrollTo(1000, 5, 500)];
+    const h = harness(events, { smoothScroll: true });
+    const { el } = clamped(h, 300);
+    castScroll(h, el, events[0]);
+    vi.advanceTimersByTime(5000);
+    expect(corrections(el)).toBe(0);
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it('settles a scroll once a mutation makes it reachable', () => {
+    fakeTimers();
+    const events = [scrollTo(1000, 5, 500)];
+    const h = harness(events, { smoothScroll: true });
+    const { el, page: layout } = clamped(h, 300);
+    castScroll(h, el, events[0]);
+    layout.max = 1000; // an image above has loaded
+    h.cast(mutation(1100));
+    vi.advanceTimersByTime(250);
+    expect(el.scrollTop).toBe(500);
+    el.scrollTop = 0;
+    h.cast(mutation(1200));
+    vi.advanceTimersByTime(250);
+    expect(el.scrollTop).toBe(0);
+  });
+
+  it('retries a clamped scroll on an image or font load after the replay finishes', () => {
+    fakeTimers();
+    const retried = (fire: (doc: ReturnType<typeof page>) => void) => {
+      const events = [scrollTo(1000, 5, 500)];
+      const h = harness(events, { smoothScroll: true });
+      const doc = page(h);
+      const { el, page: layout } = clamped(h, 300);
+      castScroll(h, el, events[0]);
+      vi.advanceTimersByTime(250);
+      h.setPlayer('paused');
+      h.emit(ReplayerEvents.Finish);
+      layout.max = 1000;
+      fire(doc);
+      vi.advanceTimersByTime(250);
+      return el.scrollTop;
+    };
+    expect([
+      retried((doc) => doc.dispatchEvent(new Event('load'))),
+      retried((doc) => doc.fonts.dispatchEvent(new Event('loadingdone'))),
+    ]).toEqual([500, 500]);
+  });
+
+  it('leaves a scroll the viewer moved while paused', () => {
+    fakeTimers();
+    const events = [scrollTo(1000, 5, 500)];
+    const h = harness(events, { smoothScroll: true });
+    const doc = page(h);
+    const { el, page: layout } = clamped(h, 300);
+    castScroll(h, el, events[0]);
+    h.setPlayer('paused');
+    doc.dispatchEvent(new Event('wheel'));
+    el.scrollTop = 100; // the viewer scrolls
+    doc.dispatchEvent(scrollOf(el));
+    layout.max = 1000;
+    doc.dispatchEvent(new Event('load')); // a layout change while paused
+    vi.advanceTimersByTime(1000);
+    expect(el.scrollTop).toBe(100);
+  });
+
+  it('reads the outcome of a scroll a seek casts at its Flush', () => {
+    fakeTimers();
+    const events = [scrollTo(1000, 5, 500)];
+    const h = harness(events, { smoothScroll: true });
+    const { el, page: layout } = clamped(h, 300);
+    h.setSeeking(true);
+    h.cast(events[0]);
+    el.scrollTo({ top: 500, behavior: 'instant' }); // the Flush applies it
+    h.emit(ReplayerEvents.Flush);
+    h.setSeeking(false);
+    layout.max = 1000;
+    h.cast(mutation(1100));
+    vi.advanceTimersByTime(250);
+    expect(el.scrollTop).toBe(500);
+  });
+
+  it('keeps correcting when the layout, not the viewer, moved the scroll', () => {
+    fakeTimers();
+    const events = [scrollTo(1000, 5, 500)];
+    const h = harness(events, { smoothScroll: true });
+    const { el, page: layout } = clamped(h, 300);
+    castScroll(h, el, events[0]);
+    vi.advanceTimersByTime(250);
+    el.scrollTop = 400;
+    layout.max = 1000;
+    h.cast(mutation(1100));
+    vi.advanceTimersByTime(250);
+    expect(el.scrollTop).toBe(500);
+  });
+
+  it('keeps a settled scroll settled across a resume', () => {
+    fakeTimers();
+    const events = [scrollTo(1000, 5, 200)];
+    const h = harness(events, { smoothScroll: true });
+    const { el } = clamped(h, 1000);
+    castScroll(h, el, events[0]);
+    h.setPlayer('paused');
+    el.scrollTop = 50; // the viewer scrolls
+    h.setTime(1100);
+    h.setPlayer('playing');
+    h.emit(ReplayerEvents.Start);
+    tick(h, 1200);
+    tick(h, 1400);
+    expect(el.scrollTop).toBe(50);
+  });
+
+  it('stops polling a correction a paused glide holds', () => {
+    fakeTimers();
+    const events = [scrollTo(1000, 5, 500)];
+    const h = harness(events, { smoothScroll: true });
+    const { el, page: layout } = clamped(h, 300);
+    castScroll(h, el, events[0]);
+    h.setPlayer('paused');
+    events.push(scrollTo(1200, 5, 600));
+    layout.max = 1000;
+    h.cast(mutation(1100));
+    vi.advanceTimersByTime(250);
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
   it('sorts the cursor samples once when a click falls inside a move batch', () => {
     const events: eventWithTime[] = [];
     for (let t = 1000; t < 1000 + 200 * 100; t += 100)
@@ -429,6 +742,23 @@ describe('SmoothReplay states', () => {
     expect(h.left()).toBe(0);
   });
 
+  it('stops a scroll glide at a full snapshot added after it', () => {
+    const events = [scrollTo(1000, 5, 0), scrollTo(1200, 5, 200)];
+    const h = harness(events, { smoothScroll: true });
+    const el = h.element();
+    h.nodes.set(5, el);
+    h.cast(events[0]);
+    const page = {
+      type: EventType.FullSnapshot,
+      timestamp: 1100,
+      data: {},
+    } as unknown as eventWithTime;
+    events.splice(1, 0, page);
+    h.smooth.added(page);
+    h.frameAt(1050);
+    expect(el.scrollTo).not.toHaveBeenCalled();
+  });
+
   it('stops moving the cursor when the player pauses without a Pause event', () => {
     const h = harness([click(1000, 2, 100), move(1200, 2, 200)], {
       cursor: { smooth: true },
@@ -455,11 +785,39 @@ describe('SmoothReplay states', () => {
   });
 });
 
-describe('cursor sampling', () => {
+describe('cursor sampling and scroll corrections', () => {
   afterEach(() => {
     vi.useRealTimers();
     vi.unstubAllGlobals();
   });
+  const fakeTimers = () =>
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance'] });
+  const mutation = (timestamp: number): eventWithTime => ({
+    type: EventType.IncrementalSnapshot,
+    timestamp,
+    data: {
+      source: IncrementalSource.Mutation,
+      texts: [],
+      attributes: [],
+      removes: [],
+      adds: [],
+    },
+  });
+  /** A scrolled document the page clamps to `layout.max`, whose events the test dispatches. */
+  const scrolledDocument = (max: number) => {
+    const layout = { max };
+    const doc = Object.assign(new EventTarget(), {
+      fonts: new EventTarget(),
+      ownerDocument: null,
+      scrollLeft: 0,
+      scrollTop: 0,
+      scrollTo: vi.fn(({ top }: { top: number }) => {
+        doc.scrollTop = Math.min(top, layout.max);
+      }),
+    });
+    return { doc, layout };
+  };
+
   it('retires cursor samples without moving the buffer each frame', () => {
     const events: eventWithTime[] = [];
     for (let t = 1000; t < 1000 + 3000 * 10; t += 10)
@@ -474,6 +832,68 @@ describe('cursor sampling', () => {
     shift.mockRestore();
     expect(long).toBe(0);
     expect(h.left()).toBeGreaterThan(30000);
+  });
+
+  it('stops looking ahead for targets whose scrolls have expired', () => {
+    const list: eventWithTime[] = [];
+    for (let id = 10; id < 1010; id++) list.push(scrollTo(1000, id, 10));
+    let reads = 0;
+    const events = new Proxy(list, {
+      get(target, key, receiver) {
+        if (typeof key === 'string' && /^\d+$/.test(key)) reads++;
+        return Reflect.get(target, key, receiver);
+      },
+    });
+    const h = harness(events, { smoothScroll: true });
+    for (const e of list) h.cast(e);
+    h.frameAt(5000);
+    reads = 0;
+    h.frameAt(5100);
+    expect(reads).toBe(0);
+  });
+
+  it('retries a scroll in a nested document on its own font load', () => {
+    fakeTimers();
+    const events = [scrollTo(1000, 5, 500)];
+    const h = harness(events, { smoothScroll: true });
+    const { doc: nested, layout } = scrolledDocument(300);
+    h.nodes.set(5, nested);
+    nested.scrollTo({ top: 500 }); // the replayer applies it
+    h.cast(events[0]);
+    layout.max = 1000;
+    nested.fonts.dispatchEvent(new Event('loadingdone'));
+    vi.advanceTimersByTime(250);
+    expect(nested.scrollTop).toBe(500);
+  });
+
+  it('stops gliding a target the viewer scrolled', () => {
+    const events = [scrollTo(1000, 5, 0), scrollTo(1200, 5, 200)];
+    const h = harness(events, { smoothScroll: true });
+    const { doc } = scrolledDocument(1000);
+    h.nodes.set(5, doc);
+    h.cast(events[0]);
+    h.frameAt(1050);
+    doc.scrollTo.mockClear();
+    doc.dispatchEvent(new Event('wheel'));
+    doc.scrollTop = 40;
+    doc.dispatchEvent(new Event('scroll'));
+    h.frameAt(1100);
+    expect(doc.scrollTo).not.toHaveBeenCalled();
+  });
+
+  it('keeps correcting after a click that does not scroll', () => {
+    fakeTimers();
+    const events = [scrollTo(1000, 5, 500)];
+    const h = harness(events, { smoothScroll: true });
+    const { doc, layout } = scrolledDocument(300);
+    h.nodes.set(5, doc);
+    doc.scrollTo({ top: 500 });
+    h.cast(events[0]);
+    doc.dispatchEvent(new Event('pointerdown'));
+    layout.max = 1000;
+    h.cast(mutation(1100));
+    vi.advanceTimersByTime(250);
+    expect(doc.scrollTop).toBe(500);
   });
 
   it('measures at Flush a seek sample whose target Flush creates', () => {
@@ -615,6 +1035,29 @@ describe('SmoothReplay in a nested iframe', () => {
 });
 
 describe('Replayer', () => {
+  const applyScroll = (config: object, isSync: boolean) => {
+    const target = { scrollTo: vi.fn() };
+    const fake = {
+      config,
+      smooth: { mode: smoothMode(config) },
+      iframe: {},
+      mirror: { getNode: () => target, getMeta: () => null },
+    };
+    (
+      Replayer.prototype as unknown as {
+        applyScroll(d: unknown, isSync: boolean): void;
+      }
+    ).applyScroll.call(fake, { id: 6, x: 0, y: 10 }, isSync);
+    return target.scrollTo.mock.calls[0][0].behavior;
+  };
+
+  it('scrolls as it did before smoothScroll unless smoothScroll is set', () => {
+    expect(applyScroll({}, true)).toBe('auto');
+    expect(applyScroll({}, false)).toBe('smooth');
+    expect(applyScroll({ smoothScroll: true }, true)).toBe('instant');
+    expect(applyScroll({ smoothScroll: true }, false)).toBe('instant');
+  });
+
   it('draws the tail from the smoothing mode in effect', () => {
     const drawMouseTail = vi.fn();
     // the nested option changed without setConfig, so smoothing is still off
@@ -665,3 +1108,24 @@ describe('Replayer', () => {
     expect(order).toEqual(['registered', 'scheduled', 'added']);
   });
 });
+
+it.each([{}, { cursor: { smooth: true } }])(
+  'owns document listeners only while scroll smoothing is enabled',
+  (config) => {
+    const h = harness([], config);
+    const doc = Object.assign(new EventTarget(), { fonts: new EventTarget() });
+    const add = vi.spyOn(doc, 'addEventListener');
+    const remove = vi.spyOn(doc, 'removeEventListener');
+    h.iframe.contentDocument = doc;
+    h.emit(ReplayerEvents.FullsnapshotRebuilded, {
+      data: { node: { id: 1 }, initialOffset: { left: 0, top: 0 } },
+    });
+    expect(add).not.toHaveBeenCalled();
+    h.config.smoothScroll = true;
+    h.smooth.configure();
+    expect(add.mock.calls.map(([event]) => event)).toContain('wheel');
+    h.config.smoothScroll = false;
+    h.smooth.configure();
+    expect(remove.mock.calls).toEqual(add.mock.calls);
+  },
+);

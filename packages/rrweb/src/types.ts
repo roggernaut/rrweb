@@ -189,6 +189,7 @@ export type playerConfig = {
   triggerFocus: boolean;
   UNSAFE_replayCanvas: boolean;
   pauseAnimation?: boolean;
+  smoothScroll?: boolean;
   cursor?: {
     /**
      * Interpolates the cursor between recorded mouse samples and shrinks
