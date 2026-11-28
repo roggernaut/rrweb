@@ -77,6 +77,7 @@ new rrwebPlayer({
 | speed               | 1                | The default speed to play at                                                                                      |
 | speedOption         | [1, 2, 4, 8]     | speed options in UI                                                                                               |
 | showCaptions        | true             | display timed captions from annotation events; viewers can toggle them with CC                                    |
+| captionStyle        | {}               | caption position, font size, colors and outline; invalid values keep the default look                             |
 | showController      | true             | whether to show the controller UI                                                                                 |
 | timelineMarkerColor | rgb(73, 80, 246) | color of timeline markers when `features.timeline.markers.color` is unset                                         |
 | tags                | {}               | customize the custom events style with a key-value map                                                            |
@@ -223,11 +224,11 @@ Two props adjust the toolbar. Neither does anything without it.
   `speed`, `activityGraph`, `settings`, `download` and `fullscreen`.
 - `icons` replaces built-in icons. Each entry is a function that receives
   `{ name, seconds, document }` and returns an SVG element. The names are
-  `play`, `pause`, `jump-back`, `jump-forward`, `speed`, `activityGraph`,
-  `settings`, `download`, `enter-fullscreen` and `exit-fullscreen`, plus
-  `click` and `navigation` for the activity graph's marks. Create the SVG with
-  `document`, which may be the player's own, and give it a size: the built-in
-  icons are 16 pixels.
+  `play`, `pause`, `jump-back`, `jump-forward`, `speed`, `zoom`,
+  `activityGraph`, `settings`, `download`, `enter-fullscreen` and
+  `exit-fullscreen`, plus `click` and `navigation` for the activity graph's
+  marks. Create the SVG with `document`, which may be the player's own, and
+  give it a size: the built-in icons are 16 pixels.
 
 ```js
 new rrwebPlayer({
@@ -296,6 +297,33 @@ activity panel lets the viewer hide the graph or any recorded layer.
 the panel, for example with a pointer or a page icon. Marks close together
 share one icon. An icon of about 12 pixels fits the lane.
 
+### Zoom
+
+`features.zoom` lets viewers zoom into the replay. It is off unless you set
+it.
+
+```js
+const player = new rrwebPlayer({
+  target: document.body,
+  props: { events, features: { toolbar: true, zoom: { max: 3 } } },
+});
+player.setZoom(2);
+player.fit();
+```
+
+The scale is relative to the fitted replay, from 1 up to `max` (default 4).
+A zoomed replay can be dragged or moved with the arrow keys, and Escape
+returns it to the fitted size. Dragging or panning turns cursor following
+off; the toolbar's Follow cursor switch turns it back on. While zoomed, the view follows the recorded
+cursor; set `follow: false` to start with that off. With `features.toolbar`,
+a Zoom panel has a Fit button, a slider and a Follow cursor switch. When the
+recording is shown smaller than it was recorded and its recorded size is within
+`max`, a mark on the slider shows where the recorded size falls, and its True
+size label shows the replay at that size and keeps it there when the player
+resizes. A drag that ends near the mark snaps to it. `trueSize: false` leaves
+the mark out.
+`controls: { zoom: false }` leaves that panel out, and `icons.zoom` replaces its icon.
+
 ## Captions and timeline markers
 
 Use `record.addAnnotation()` to add captions and timeline markers. Captions are
@@ -315,6 +343,10 @@ Captions persist until replaced or cleared with `''` or `false`.
 `features.timeline.markers.color`, or the older `timelineMarkerColor` prop,
 sets annotation marker colors independently of custom event `tags`. Text is
 plain text; HTML is not interpreted.
+
+When `captionStyle` sets a valid value, a bottom caption that a timeline marker
+panel covers moves to the top once and stays there until the next caption
+starts. Captions placed at the top or middle do not move.
 
 Tab to the playback position slider to seek with the arrow keys in five-second
 steps, or use Home/End to jump to the start/end.
@@ -566,6 +598,29 @@ onRemove({ id }) {
   markers = markers.filter((marker) => marker.id !== id);
   player.setTimelineMarkers(markers);
 },
+```
+
+## Skipping inactivity
+
+With `skipInactive`, the replay fast-forwards through gaps longer than
+`inactivePeriodThreshold`. Two options are off unless you set them:
+
+- `adaptiveSkip: true` sets the skip speed from the length of each gap,
+  aiming at one to three seconds per gap. `maxSpeed` (default 360) still
+  caps it, so a one-hour gap takes ten seconds unless you raise it.
+- `showSkipIndicator: true` shows a fast-forward indicator over the replay
+  while it skips, with or without the controller.
+
+```js
+new rrwebPlayer({
+  target: document.body,
+  props: {
+    events,
+    adaptiveSkip: true,
+    maxSpeed: 1000,
+    showSkipIndicator: true,
+  },
+});
 ```
 
 ## Methods on the rrwebPlayer component

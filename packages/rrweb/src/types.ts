@@ -174,9 +174,26 @@ export type ReplayPlugin = {
   getMirror?: (mirrors: { nodeMirror: Mirror }) => void;
 };
 export type { Replayer } from './replay';
+export type CursorState = {
+  cursor: string;
+  pointerType: 'mouse' | 'pen' | 'touch';
+  pressed: boolean;
+  target: Element | null;
+};
+export type CursorPack = {
+  name: string;
+  resolve(
+    state: CursorState,
+  ): { url: string; hotspot: [number, number] } | null;
+};
 export type playerConfig = {
   speed: number;
   maxSpeed: number;
+  /**
+   * Off unless `true`. Sets the skip speed from the length of each inactive
+   * gap, aiming at one to three seconds per gap. `maxSpeed` still applies.
+   */
+  adaptiveSkip?: boolean;
   root: Element;
   loadTimeout: number;
   skipInactive: boolean;
@@ -189,6 +206,18 @@ export type playerConfig = {
   triggerFocus: boolean;
   UNSAFE_replayCanvas: boolean;
   pauseAnimation?: boolean;
+  smoothScroll?: boolean;
+  cursor?: {
+    mode?: 'dot' | 'state';
+    resolveAuto?: boolean;
+    click?: 'contract' | 'ripple';
+    pack?: CursorPack;
+    /**
+     * Interpolates the cursor between recorded mouse samples and shrinks
+     * its halo as it speeds up.
+     */
+    smooth?: boolean;
+  };
   mouseTail:
     | boolean
     | {
@@ -196,6 +225,8 @@ export type playerConfig = {
         lineCap?: string;
         lineWidth?: number;
         strokeStyle?: string;
+        /** Narrows the trail from full width at the cursor to nothing at its end. */
+        taper?: boolean;
       };
   unpackFn?: UnpackFn;
   useVirtualDom: boolean;

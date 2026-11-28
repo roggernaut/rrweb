@@ -25,6 +25,43 @@
     }
     return route;
   }
+
+  export type Ownership =
+    | { kind: 'owned'; player: HTMLElement }
+    | { kind: 'outside-player' };
+
+  export function playerOf(node: Node): Ownership {
+    for (
+      let current: Node | null = node;
+      current;
+      current =
+        current.parentNode ??
+        ((current as ShadowRoot).host as Node | undefined) ??
+        null
+    ) {
+      if (current instanceof HTMLElement && players.has(current))
+        return { kind: 'owned', player: current };
+    }
+    return { kind: 'outside-player' };
+  }
+
+  export function keyOwner(event: Event): Ownership {
+    const owner = routes.get(event)?.owner;
+    if (owner?.kind === 'player') return { kind: 'owned', player: owner.element };
+    const nearest = event
+      .composedPath()
+      .find(
+        (node): node is HTMLElement =>
+          node instanceof HTMLElement && players.has(node),
+      );
+    return nearest
+      ? { kind: 'owned', player: nearest }
+      : { kind: 'outside-player' };
+  }
+
+  export function owns(ownership: Ownership, player: HTMLElement) {
+    return ownership.kind === 'owned' && ownership.player === player;
+  }
 </script>
 
 <script lang="ts">
@@ -63,6 +100,7 @@
     markersOption,
     seekPreviewOption,
   } from './timeline-options';
+  import type { CaptionSet } from './annotations';
   import { createTimelineIndex } from './timeline-index';
 
   import {
@@ -132,16 +170,22 @@
   const dispatch = createEventDispatcher();
 
   export let replayer: Replayer;
+  export let maxZoom = 1;
+  export let zoom = 1;
+  export let trueZoom = 1;
+  export let trueSize = false;
+  export let trueSizeMark = true;
+  export let followCursor = true;
   export let showCaptions = true;
   const updateTimeline = createTimelineIndex();
   let inactiveThreshold = replayer.config.inactivePeriodThreshold;
   let timeline = updateTimeline(replayer.events, inactiveThreshold);
-  export let captionText: string | undefined = undefined;
-  let activeCaptionText: string | undefined;
+  export let shownCaption: CaptionSet | undefined = undefined;
+  let activeCaption: CaptionSet | undefined;
   let showMarkers = true;
-  $: captionText = showCaptions ? activeCaptionText : undefined;
+  $: shownCaption = showCaptions ? activeCaption : undefined;
   // Index changes and seeks reconcile state; playback updates come from annotation events.
-  $: activeCaptionText = resolveCaption(timeline);
+  $: activeCaption = resolveCaption(timeline);
 
   let captionUpdatePending = false;
 
@@ -165,11 +209,15 @@
 
   function resolveCaption(index: ReturnType<typeof updateTimeline>) {
     captionUpdatePending = false;
-    return getActiveCaption(index.captions, Math.max(0, playhead()))?.text;
+    return getActiveCaption(index.captions, Math.max(0, playhead()));
   }
 
   function restoreCaption(index: ReturnType<typeof updateTimeline>) {
-    activeCaptionText = resolveCaption(index);
+    const next = resolveCaption(index);
+    // Svelte treats every object assignment as a change, and Player updates
+    // on each one; playback ticks must not reach it.
+    if (next?.start !== activeCaption?.start || next?.text !== activeCaption?.text)
+      activeCaption = next;
   }
 
   // Whether the recording has captions. A streamed caption can be cast
@@ -524,7 +572,11 @@
   let speedState: 'normal' | 'skipping';
   let progress: HTMLElement;
   let progressSlider: HTMLElement;
-  let finished: boolean;
+  // A positioned play or pause establishes the resume offset. Finish resets it.
+  let resumeFrom: 'unstarted' | 'positioned' | 'finished' = 'unstarted';
+  const markPositioned = () => {
+    resumeFrom = 'positioned';
+  };
 
   let pauseAt: number | false = false;
   let onPauseHook: (() => unknown) | null = null;
@@ -648,11 +700,18 @@
     if (playingInUI) {
       return;
     }
-    if (finished) {
+    if (replayer.isStalled()) {
+      // A stall can hold a position that was never started, such as a pause
+      // at an offset deferred by a stall controller. The replayer resumes it.
       replayer.play();
-      finished = false;
-    } else {
+    } else if (resumeFrom === 'finished') {
+      replayer.play();
+    } else if (resumeFrom === 'unstarted') {
       replayer.play(compressing ? playhead() : currentTime);
+    } else {
+      // The displayed time is sampled once per frame and can lag substantially during a
+      // skip.
+      replayer.play(replayer.getCurrentTime());
     }
   };
 
@@ -667,7 +726,6 @@
   export const goto = (timeOffset: number, play?: boolean) => {
     currentTime = timeOffset;
     pauseAt = false;
-    finished = false;
     const resumePlaying =
       typeof play === 'boolean' ? play : playingInUI;
     if (resumePlaying) {
@@ -1002,9 +1060,6 @@
     jump(event.key === 'ArrowLeft' ? -1 : 1, 'keyboard');
   }
 
-  // Keep the seek preview consistent with the position the track accepts.
-  $: trackDisabled = speedState === 'skipping';
-
   // Keep screen coordinates so a changed time mapping or a marker moving under the pointer
   // updates the preview.
   type TrackPointer =
@@ -1016,11 +1071,11 @@
   // so earlier events arriving leave it on the same moment. It wins over
   // the pointer, so the track and the graph never preview two times.
   let choice: { kind: 'none' } | { kind: 'chosen'; timestamp: number } = { kind: 'none' };
-  $: if ((trackDisabled || live) && choice.kind === 'chosen') choice = { kind: 'none' };
+  $: if (live && choice.kind === 'chosen') choice = { kind: 'none' };
   type Preview =
     | {
         kind: 'hidden';
-        reason: 'off' | 'track-disabled' | 'outside' | 'on-marker' | 'awaiting-move';
+        reason: 'off' | 'outside' | 'on-marker' | 'awaiting-move';
       }
     | { kind: 'pointer'; position: number }
     | { kind: 'keyboard'; time: number };
@@ -1030,20 +1085,17 @@
   $: tracksPointer = seekPreview || shownChapters.length > 0;
   const previewOf = (
     on: boolean,
-    disabled: boolean,
     at: TrackPointer,
     chosen: typeof choice,
     start: number,
   ): Preview =>
-    disabled
-      ? { kind: 'hidden', reason: 'track-disabled' }
-      : chosen.kind === 'chosen'
-        ? { kind: 'keyboard', time: chosen.timestamp - start }
-        : !on
-          ? { kind: 'hidden', reason: 'off' }
-          : at.kind === 'on-track'
-            ? { kind: 'pointer', position: at.position }
-            : { kind: 'hidden', reason: at.kind };
+    chosen.kind === 'chosen'
+      ? { kind: 'keyboard', time: chosen.timestamp - start }
+      : !on
+        ? { kind: 'hidden', reason: 'off' }
+        : at.kind === 'on-track'
+          ? { kind: 'pointer', position: at.position }
+          : { kind: 'hidden', reason: at.kind };
   // A change of mapping moves the markers under a still pointer: once they
   // are drawn, look again at what is under it.
   let mapping = compression.kind === 'on' ? compression.maxIdleShare : 'linear';
@@ -1074,7 +1126,7 @@
     }
   }
   $: mappingChanged(compression);
-  $: preview = previewOf(tracksPointer, trackDisabled, pointer, choice, timeline.start);
+  $: preview = previewOf(tracksPointer, pointer, choice, timeline.start);
   $: graphInteraction = ((): TimelineInteraction => {
     if (preview.kind === 'keyboard') return preview;
     if (preview.kind === 'pointer' && seekPreview && !live)
@@ -1163,7 +1215,6 @@
 
   /** Seeks to a point on the track, from 0 to 1. */
   function seekTo(fraction: number) {
-    if (trackDisabled) return;
     progressSlider.focus();
     goto(scale.positionToTime(Math.max(0, Math.min(1, fraction))));
   }
@@ -1176,9 +1227,6 @@
   const handleProgressKeydown = (event: KeyboardEvent) => { 
     // Ignore marker keys and the slider event bubbling to the progress wrapper.
     if (event.target !== event.currentTarget) return;
-    if (trackDisabled) {
-      return;
-    }
     let timeOffset: number;
     // Appending events updates metadata on the next frame.
     const { totalTime } = replayer.getMetaData();
@@ -1256,6 +1304,7 @@
     replayer.on('annotation', handleAnnotation);
     replayer.on('event-cast', detectAnnotation);
     replayer.on('start', restoreCaptionOnSeek);
+    replayer.on('start', markPositioned);
     isAdvancing = replayer.isPlaying() && !replayer.isStalled();
     playingInUI = replayer.isPlaying();
     speedState = replayer.speedService.state.value;
@@ -1282,7 +1331,7 @@
       },
     );
     replayer.on('finish', () => {
-      finished = true;
+      resumeFrom = 'finished';
       if (onPauseHook) {
         onPauseHook();
         onPauseHook = null;
@@ -1305,6 +1354,7 @@
     captionUpdatePending = false;
     replayer.off('annotation', handleAnnotation);
     replayer.off('start', restoreCaptionOnSeek);
+    replayer.off('start', markPositioned);
     replayer.off('events-updated', updateMeta);
     replayer.off('event-cast', detectAnnotation);
     replayer.pause();
@@ -1506,7 +1556,6 @@
       {/if}
       <div
         class="rr-progress"
-        class:disabled={trackDisabled}
         bind:this={progress}
         on:click={handleProgressClick}
         on:keydown={handleProgressKeydown}
@@ -1523,7 +1572,6 @@
           aria-valuemax={Math.floor(meta.totalTime / 1000) * 1000}
           aria-valuenow={accessibleTime}
           aria-valuetext={`${formatTime(accessibleTime)} of ${formatTime(meta.totalTime)}`}
-          aria-disabled={trackDisabled}
           on:keydown={handleProgressKeydown}
         />
         <div
@@ -1568,7 +1616,7 @@
             {currentTime}
             container={playerElement}
             hoverEnabled={showController}
-            seekable={!trackDisabled && !live}
+            seekable={!live}
             preview={seekPreview}
             interaction={graphInteraction}
             on:seek={(event) => goto(event.detail)}
@@ -1606,7 +1654,7 @@
             markers={displayMarkers}
             positionOf={markerPosition}
             timeOf={markerTime}
-            selectable={creation.kind === 'available' && !trackDisabled && !live}
+            selectable={creation.kind === 'available' && !live}
             active={activeTimelineMarker}
             defaultColor={timelineMarkerColor}
             hoverTime={pointerTime}
@@ -1653,6 +1701,13 @@
         {speedOption}
         captions={showCaptions}
         markers={showMarkers}
+        {maxZoom}
+        {trueZoom}
+        {zoom}
+        {trueSize}
+        {trueSizeMark}
+        on:zoom
+        bind:followCursor
         bind:skipInactive
         on:toggle={toggle}
         on:fullscreen={() => dispatch('fullscreen')}
@@ -1733,9 +1788,8 @@
       {/if}
       {#each speedOption as s}
         <button
-          class:active={s === speed && speedState !== 'skipping'}
+          class:active={s === speed}
           on:click={() => setSpeed(s)}
-          disabled={speedState === 'skipping'}
         >
           {s}x
         </button>
@@ -1755,7 +1809,6 @@
       <Switch
         id="skip"
         bind:checked={skipInactive}
-        disabled={speedState === 'skipping'}
         label="skip inactive"
       />
       <button on:click={() => dispatch('fullscreen')}>

@@ -13,10 +13,20 @@
     playbackOf,
     type Playback,
   } from './utils';
-  import Controller from './Controller.svelte';
   import { activeMarkerOf, copyTimelineMarkers, markerItemsOf } from './timeline-markers';
   import type { ActiveMarker } from './timeline-markers';
   import { markersOption, type MarkersOption } from './timeline-options';
+  import Controller, { keyOwner, owns, playerOf } from './Controller.svelte';
+  import ZoomPan, { isZoomSurface } from './components/ZoomPan.svelte';
+  import {
+    inPopover,
+    openPopovers,
+    popoverTriggers,
+  } from './components/ControlPopover.svelte';
+  import { resolveCaptionStyle } from './caption-style';
+  import { nextCaptionLift } from './caption-lift';
+  import type { CaptionLift } from './caption-lift';
+  import type { CaptionSet } from './annotations';
   import type { RRwebPlayerOptions, RRwebPlayerExpose } from './types';
 
   import type {
@@ -26,7 +36,15 @@
     PlayerIcons,
     JumpEvent,
   } from './features';
-  import { jumpSeconds, jumpSettings, toolbarSettings } from './features';
+  import {
+    jumpSeconds,
+    jumpSettings,
+    magnify,
+    toolbarSettings,
+    zoomLimit,
+    zoomSettings,
+    type ZoomSelection,
+  } from './features';
   export let features: PlayerFeatures = {};
   $: toolbar = toolbarSettings(features?.toolbar);
   export let controls: PlayerControls = {};
@@ -55,6 +73,7 @@
   $: tracksPlayback = showPlayOverlay || clickToPlay;
   const syncPlayback = () => {
     if (tracksPlayback) playback = playbackOf(replayer);
+    if (showSkipIndicator) syncSkip();
   };
   $: if (tracksPlayback && replayer) syncPlayback();
   $: paused = playback === 'paused' || playback === 'stalled-paused';
@@ -69,6 +88,7 @@
   export let speed: NonNullable<RRwebPlayerOptions['props']['speed']> = 1;
   export let showController: NonNullable<RRwebPlayerOptions['props']['showController']> = true;
   export let showCaptions: NonNullable<RRwebPlayerOptions['props']['showCaptions']> = true;
+  export let captionStyle: NonNullable<RRwebPlayerOptions['props']['captionStyle']> = {};
   export let timelineMarkerColor: NonNullable<RRwebPlayerOptions['props']['timelineMarkerColor']> = 'rgb(73, 80, 246)';
   // Apply new host markers through the public setters so methods see a synchronous update.
   const optionOf = (setting: MarkersOption) => setting.kind === 'on' ? setting.option : undefined;
@@ -92,10 +112,26 @@
   // color of inactive periods indicator
   export let inactiveColor: NonNullable<RRwebPlayerOptions['props']['inactiveColor']> = '#D4D4D4';
 
+  export let showSkipIndicator: NonNullable<RRwebPlayerOptions['props']['showSkipIndicator']> = false;
   let replayer: Replayer;
-  let captionText: string | undefined;
-  // Reports whether an open marker panel overlaps the caption area.
+  // Pausing or stalling can suspend a skip without another skip-start on resume. Read both machines.
+  let skipping = false;
+  const syncSkip = () => {
+    const state = replayer.service.state;
+    skipping = replayer.speedService.state.matches('skipping') &&
+      !state.matches('paused') && !state.matches('stalled');
+  };
+  $: if (replayer && showSkipIndicator) syncSkip();
+  let shownCaption: CaptionSet | undefined;
   let captionsCovered = false;
+  $: captionLook = resolveCaptionStyle(captionStyle);
+  $: caption = captionLook.style;
+  // A covered bottom caption stays raised until the active caption changes.
+  $: captionRow = caption.position.startsWith('top') ? 'top'
+    : ['left', 'center', 'right'].includes(caption.position) ? 'middle' : 'bottom';
+  $: liftable = captionLook.kind === 'styled' && captionRow === 'bottom';
+  let captionLift: CaptionLift = { kind: 'normal' };
+  $: captionLift = nextCaptionLift(captionLift, shownCaption, captionsCovered, liftable);
 
   export const getMirror = () => replayer.getMirror();
 
@@ -103,63 +139,108 @@
   $: controllerHeight = 80 + markerDepth;
   let player: HTMLElement;
   let frame: HTMLElement;
-  // A drag or a cancelled press suppresses the click it ends in, once.
-  type Gesture =
-    | { kind: 'idle' }
-    | { kind: 'pressing'; id: number; x: number; y: number }
-    | { kind: 'dragging'; id: number }
-    | { kind: 'click-suppressed' };
-  let gesture: Gesture = { kind: 'idle' };
-
-  function startPress(event: PointerEvent) {
-    if (event.button !== 0 || !event.isPrimary) return;
-    gesture = {
-      kind: 'pressing',
-      id: event.pointerId,
-      x: event.clientX,
-      y: event.clientY,
-    };
+  $: zoomOptions = zoomSettings(features?.zoom);
+  // The viewer's choice. features.zoom.follow sets where it starts, when
+  // zoom is first enabled.
+  let followCursor = true;
+  let followStart: 'awaiting-zoom' | 'set' = 'awaiting-zoom';
+  $: if (followStart === 'awaiting-zoom' && zoomOptions.kind === 'enabled') {
+    followStart = 'set';
+    followCursor = zoomOptions.initialFollow;
   }
-
-  function trackPress(event: PointerEvent) {
-    if (
-      gesture.kind === 'pressing' &&
-      gesture.id === event.pointerId &&
-      Math.hypot(event.clientX - gesture.x, event.clientY - gesture.y) > 4
-    ) {
-      gesture = { kind: 'dragging', id: event.pointerId };
-    }
-  }
-
-  function ownsPointer(event: PointerEvent) {
-    return (
-      (gesture.kind === 'pressing' || gesture.kind === 'dragging') &&
-      gesture.id === event.pointerId
+  $: limit = zoomLimit(zoomOptions);
+  // The zoom the viewer or host chose. True size follows the fitted scale as
+  // the player resizes, until another zoom is chosen.
+  let selection: ZoomSelection = { kind: 'fit' };
+  $: if (selection.kind === 'magnification' && selection.value > limit)
+    selection = magnify(limit);
+  // Read the fitted scale reactively when the viewport changes.
+  let fitted:
+    | { kind: 'unmeasured' }
+    | { kind: 'measured'; fitScale: number }
+    | { kind: 'invalid-measurement' } = { kind: 'unmeasured' };
+  $: if (replayer) resizeReplay(viewportSize);
+  $: trueZoom = fitted.kind === 'measured' ? 1 / fitted.fitScale : 1;
+  // Zoom does not go below Fit: where the fitted scale already enlarges the
+  // recording, true size stays at Fit, and the toolbar shows the actual zoom.
+  $: zoom =
+    selection.kind === 'fit'
+      ? 1
+      : selection.kind === 'true-size'
+        ? Math.max(1, Math.min(trueZoom, limit))
+        : Math.max(1, Math.min(selection.value, limit));
+  $: hasSurface = !!replayer && (clickToPlay || zoom > 1);
+  export const setZoom: RRwebPlayerExpose['setZoom'] = (value) => {
+    if (!Number.isFinite(value)) return;
+    selection = magnify(
+      Math.min(zoomLimit(zoomSettings(features?.zoom)), value),
     );
+  };
+  export const fit: RRwebPlayerExpose['fit'] = () => {
+    selection = { kind: 'fit' };
+  };
+  // Move focus before the fitted viewport surface disappears.
+  $: zoomButtonStays =
+    limit > 1 &&
+    showController &&
+    toolbar.kind === 'compact' &&
+    controls.zoom !== false;
+  function focusOfPlayer():
+    | { kind: 'unmounted' }
+    | { kind: 'own-focus'; element: Element }
+    | { kind: 'nested-focus' }
+    | { kind: 'external-focus' } {
+    if (!player) return { kind: 'unmounted' };
+    const focused = (player.getRootNode() as Document | ShadowRoot)
+      .activeElement;
+    if (!focused || !player.contains(focused)) return { kind: 'external-focus' };
+    return owns(playerOf(focused), player)
+      ? { kind: 'own-focus', element: focused }
+      : { kind: 'nested-focus' };
   }
-
-  function leavePress(event: PointerEvent) {
-    if (ownsPointer(event))
-      gesture = { kind: 'dragging', id: event.pointerId };
+  function holdFocus() {
+    holdingFocus = true;
+    // Focus needs the tabindex before Svelte's next update.
+    if (!player.hasAttribute('tabindex')) player.tabIndex = -1;
+    player.focus();
   }
-
-  function finishPress(event: PointerEvent) {
-    if (!ownsPointer(event)) return;
-    trackPress(event);
-    gesture =
-      gesture.kind === 'dragging' ? { kind: 'click-suppressed' } : { kind: 'idle' };
+  function keepFocusInPlayer() {
+    const focus = focusOfPlayer();
+    if (focus.kind !== 'own-focus' || !isZoomSurface(focus.element)) return;
+    const zoomButton = zoomButtonStays
+      ? popoverTriggers(player, 'zoom').find((trigger) =>
+          owns(playerOf(trigger), player),
+        )
+      : undefined;
+    if (zoomButton) return zoomButton.focus();
+    holdFocus();
   }
-
-  function cancelPress(event: PointerEvent) {
-    if (ownsPointer(event)) gesture = { kind: 'click-suppressed' };
+  // Restore focus before removing the zoom control that owns it.
+  function keepFocusFromZoomControls() {
+    const focus = focusOfPlayer();
+    if (focus.kind === 'own-focus' && inPopover(focus.element, 'zoom'))
+      holdFocus();
   }
-
-  function handleSurfaceClick(event: MouseEvent) {
-    const suppressed =
-      gesture.kind === 'click-suppressed' || gesture.kind === 'dragging';
-    gesture = { kind: 'idle' };
-    // A keyboard click has no detail and always toggles.
-    if (!event.detail || !suppressed) toggle();
+  $: if (!zoomButtonStays) keepFocusFromZoomControls();
+  // Keeps the player focusable while it holds focus taken from the viewport,
+  // even if the host has just turned zoom off.
+  let holdingFocus = false;
+  $: if (!hasSurface) keepFocusInPlayer();
+  function fitOnEscape(event: KeyboardEvent) {
+    // Escape closes an open panel in the player that owns it.
+    const panelOpen = openPopovers(player).some((panel) =>
+      owns(playerOf(panel), player),
+    );
+    if (
+      event.key !== 'Escape' ||
+      selection.kind === 'fit' ||
+      panelOpen ||
+      event.defaultPrevented
+    )
+      return;
+    if (!owns(keyOwner(event), player)) return;
+    event.preventDefault();
+    fit();
   }
 
   let fullscreenListener: undefined | (() => void);
@@ -207,8 +288,14 @@
     const heightScale = viewport.height / frameDimension.height;
     const scale = [widthScale, heightScale];
     if (maxScale) scale.push(maxScale);
-    el.style.transform =
-      `scale(${Math.min(...scale)})` + 'translate(-50%, -50%)';
+    const fitScale = Math.min(...scale);
+    const valid = fitScale > 0 && Number.isFinite(fitScale);
+    // Only a changed scale updates the player, so playback ticks do not.
+    if (valid && (fitted.kind !== 'measured' || fitted.fitScale !== fitScale))
+      fitted = { kind: 'measured', fitScale };
+    else if (!valid && fitted.kind !== 'invalid-measurement')
+      fitted = { kind: 'invalid-measurement' };
+    el.style.transform = `scale(${fitScale})` + 'translate(-50%, -50%)';
   };
 
   // A hidden player has no layout, so its frame measures 0 by 0. It keeps
@@ -227,7 +314,6 @@
     updateScale(replayer.wrapper, viewport, frame);
   };
   let frameObserver: ResizeObserver | undefined;
-  $: if (replayer) resizeReplay(viewportSize);
 
   export const triggerResize: RRwebPlayerExpose['triggerResize'] = () => {
     resizeReplay(viewportSize);
@@ -368,6 +454,11 @@
     });
   });
 
+  onMount(() => {
+    player.addEventListener('keydown', fitOnEscape);
+    return () => player.removeEventListener('keydown', fitOnEscape);
+  });
+
   onDestroy(() => {
     replayer?.off('state-change', syncPlayback);
     frameObserver?.disconnect();
@@ -415,20 +506,6 @@
 
   .rr-player__viewport {
     position: relative;
-  }
-
-  .rr-player__surface {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    padding: 0;
-    background: transparent;
-    border: 0;
-    cursor: pointer;
-  }
-  .rr-player__surface:disabled {
-    cursor: default;
   }
 
   /* Keep clicks outside the overlay button available to the replay. */
@@ -479,6 +556,32 @@
     user-select: none;
   }
 
+  .rr-player__skip-indicator {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    background: rgb(0 0 0 / 15%);
+    pointer-events: none;
+  }
+
+  .rr-player__skip-indicator > span {
+    padding: 8px 12px;
+    border-radius: 8px;
+    background: #222;
+    color: #fff;
+    font: 32px/1 system-ui, sans-serif;
+  }
+
+  .rr-player__skip-status {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
   .rr-player__caption {
     bottom: 24px;
     position: absolute;
@@ -500,12 +603,34 @@
     overflow-wrap: anywhere;
   }
 
+  .rr-player__caption--top,
+  .rr-player__caption--raised {
+    top: 24px;
+    bottom: auto;
+  }
+
+  .rr-player__caption--middle {
+    top: 50%;
+    bottom: auto;
+    transform: translateY(-50%);
+  }
+
+  .rr-player__caption--left {
+    margin-left: 0;
+    text-align: left;
+  }
+
+  .rr-player__caption--right {
+    margin-right: 0;
+    text-align: right;
+  }
+
   .rr-player__frame {
     overflow: hidden;
   }
 
   /* The iframe can still receive input when the Replayer enables interaction. */
-  .rr-player__surface + .rr-player__frame {
+  .rr-player__frame.with-surface {
     position: relative;
     pointer-events: none;
   }
@@ -529,34 +654,34 @@
   class:rr-player--toolbar={toolbar.kind === 'compact'}
   tabindex={showController && jumpSettings(features?.jump).keyboard === 'player'
     ? 0
-    : showPlayOverlay
+    : zoomOptions.kind === 'enabled' || holdingFocus || showPlayOverlay
       ? -1
       : undefined}
+  on:blur={() => (holdingFocus = false)}
   bind:this={player}
   style={playerStyle}
   style:--rr-timeline-marker-panel-width={`${Math.min(280, viewportSize.width * 0.7)}px`}
   style:--rr-timeline-marker-panel-height={`${Math.max(48, viewportSize.height - 32)}px`}
 >
   <div class="rr-player__viewport" {style}>
-    {#if clickToPlay === true}
-      <button
-        type="button"
-        class="rr-player__surface"
-        aria-label={playback === 'live'
-          ? 'Live replay'
-          : paused
-            ? 'Play replay'
-            : 'Pause replay'}
-        disabled={playback === 'live'}
-        on:pointerdown={startPress}
-        on:pointermove={trackPress}
-        on:pointerleave={leavePress}
-        on:pointerup={finishPress}
-        on:pointercancel={cancelPress}
-        on:click={handleSurfaceClick}
+    {#if hasSurface}
+      <ZoomPan
+        {clickToPlay}
+        {playback}
+        {frame}
+        replay={replayer.wrapper}
+        {replayer}
+        {zoom}
+        bind:followCursor
+        on:toggle={toggle}
       />
     {/if}
-    <div class="rr-player__frame" bind:this={frame} {style} />
+    <div
+      class="rr-player__frame"
+      class:with-surface={hasSurface}
+      bind:this={frame}
+      {style}
+    />
     {#if showPlayOverlay && paused}
       <div class="rr-player__play-overlay">
         <button type="button" aria-label="Play" on:click={playFromOverlay}
@@ -564,9 +689,29 @@
         >
       </div>
     {/if}
+    {#if showSkipIndicator}
+      {#if skipping}
+        <div class="rr-player__skip-indicator" aria-hidden="true">
+          <span>⏩︎</span>
+        </div>
+      {/if}
+      <div class="rr-player__skip-status" role="status">
+        {skipping ? 'Skipping inactivity' : ''}
+      </div>
+    {/if}
     <div role="status" aria-live="polite" aria-atomic="true">
-      {#if captionText !== undefined}
-        <div class="rr-player__caption">{captionText}</div>
+      {#if shownCaption !== undefined}
+        <div
+          class="rr-player__caption"
+          class:rr-player__caption--raised={captionLift.kind === 'raised'}
+          class:rr-player__caption--top={captionRow === 'top'}
+          class:rr-player__caption--middle={captionRow === 'middle'}
+          class:rr-player__caption--left={caption.position.endsWith('left')}
+          class:rr-player__caption--right={caption.position.endsWith('right')}
+          style:font-size={caption.fontSize}
+          style:color={caption.color}
+          style:background={caption.background}
+          style:text-shadow={caption.textShadow}>{shownCaption.text}</div>
       {/if}
     </div>
   </div>
@@ -583,7 +728,14 @@
       fullscreen={display.kind === 'fullscreen'}
       on:ui-jump={({ detail }) => [...jumpListeners].forEach(listener => listener(detail))}
       {replayer}
-      bind:captionText
+      maxZoom={limit}
+      {trueZoom}
+      {zoom}
+      trueSize={selection.kind === 'true-size'}
+      trueSizeMark={zoomOptions.kind === 'enabled' && zoomOptions.trueSizeMark}
+      on:zoom={(event) => (selection = event.detail)}
+      bind:followCursor
+      bind:shownCaption
       bind:captionsCovered
       bind:showCaptions
       {showController}

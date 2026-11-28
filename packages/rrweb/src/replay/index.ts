@@ -28,7 +28,26 @@ import type {
   Mirror as RRDOMMirror,
 } from 'rrdom';
 import * as mittProxy from 'mitt';
-import { Timer, addDelay } from './timer';
+import { adaptiveSkipSpeed } from './inactivity';
+import { Timer, addDelay, getEarliestTimestamp, type SkipEnd } from './timer';
+import { drawTaperedTrail, SmoothReplay, type CastPhase } from './smooth';
+import {
+  cursorKeyword,
+  cursorMode,
+  followTouch,
+  initialPointer,
+  isPressed,
+  pointerTypeOf,
+  positionOf,
+  presentationOf,
+  resolveCursor,
+  samePresentation,
+  type Pointer,
+  type PointerInput,
+  type Position,
+  type Presentation,
+  type TouchEmulation,
+} from './cursor';
 import {
   createPlayerService,
   createSpeedService,
@@ -36,12 +55,13 @@ import {
   type PlayerMachineState,
   type SpeedMachineState,
 } from './machine';
-import type { playerConfig, missingNodeMap } from '../types';
+import type { playerConfig, missingNodeMap, CursorState } from '../types';
 import {
   NodeType,
   EventType,
   IncrementalSource,
   MouseInteractions,
+  PointerTypes,
   ReplayerEvents,
 } from '@rrweb/types';
 import type {
@@ -70,6 +90,7 @@ import type {
   styleSheetRuleData,
   styleDeclarationData,
   adoptedStyleSheetData,
+  mouseInteractionData,
   serializedElementNodeWithId,
   StallController,
 } from '@rrweb/types';
@@ -105,7 +126,95 @@ const defaultMouseTailConfig = {
   lineCap: 'round',
   lineWidth: 3,
   strokeStyle: 'red',
+  taper: false,
 } as const;
+
+/**
+ * Before the first interaction, events at the initial timestamp can still be pending. A
+ * mouse batch starts at its first sample and remains active through its timestamp.
+ */
+type Gap =
+  | { kind: 'uninitialised' | 'deferred' }
+  | { kind: 'empty' }
+  | { kind: 'before-first-interaction'; start: number; inactiveFrom: number }
+  | { kind: 'after-interaction'; start: number; inactiveFrom: number };
+
+/** The gap after an interaction runs. An overdue mouse batch can run late. */
+function afterInteraction(gap: Gap, event: eventWithTime): Gap {
+  const time = getEarliestTimestamp(event);
+  if (
+    gap.kind !== 'before-first-interaction' &&
+    gap.kind !== 'after-interaction'
+  ) {
+    return {
+      kind: 'after-interaction',
+      start: time,
+      inactiveFrom: event.timestamp,
+    };
+  }
+  return {
+    kind: 'after-interaction',
+    start: Math.max(gap.start, time),
+    inactiveFrom: Math.max(gap.inactiveFrom, event.timestamp),
+  };
+}
+
+function sameGap(a: Gap, b: Gap) {
+  if (a.kind !== b.kind) return false;
+  if (a.kind !== 'before-first-interaction' && a.kind !== 'after-interaction')
+    return true;
+  const other = b as typeof a;
+  return a.start === other.start && a.inactiveFrom === other.inactiveFrom;
+}
+
+type SkipStop =
+  | { kind: 'interaction' }
+  | { kind: 'stall-marker'; marker: eventWithTime };
+
+type SkipAnnouncement =
+  | { kind: 'unannounced' }
+  | { kind: 'announced'; target: eventWithTime; speed: number };
+
+type Skip =
+  | { kind: 'not-skipping' }
+  // Back to normal speed, while the speed service notifies listeners. One
+  // of them can start a replacement skip, which takes over the announcement.
+  | { kind: 'ending'; announcement: SkipAnnouncement }
+  | {
+      kind: 'skipping';
+      target: eventWithTime;
+      stop: SkipStop;
+      speed: number;
+      // The skip last announced with skip-start, until skip-end.
+      announcement: SkipAnnouncement;
+    };
+type Skipping = Extract<Skip, { kind: 'skipping' }>;
+
+function skipSpeedMode(config: playerConfig): 'classic' | 'adaptive' {
+  return config.adaptiveSkip === true ? 'adaptive' : 'classic';
+}
+// cursor-change reports only what the overlay shows
+const sameShape = (a: CursorState, b: CursorState) =>
+  a.cursor === b.cursor &&
+  a.pointerType === b.pointerType &&
+  a.pressed === b.pressed;
+
+type CursorSample =
+  | { kind: 'unpositioned' }
+  // Keep the node ID so a full snapshot can resolve the replacement element.
+  | { kind: 'sampled'; id: number; at: Position };
+
+type CursorOverlay =
+  | { kind: 'dot' }
+  | { kind: 'state'; state: CursorState; presentation: Presentation };
+
+type CursorJob =
+  | { kind: 'idle' }
+  // Coalesce late events from separate tasks into one frame.
+  | { kind: 'awaiting-frame'; raf: number }
+  // Wait for layout before reading computed cursor styles.
+  | { kind: 'awaiting-paint'; timeout: ReturnType<typeof setTimeout> }
+  | { kind: 'disposed' };
 
 function indicatesTouchDevice(e: eventWithTime) {
   return (
@@ -136,10 +245,28 @@ export class Replayer {
   private mouse: HTMLDivElement;
   private mouseTail: HTMLCanvasElement | null = null;
   private tailPositions: Array<{ x: number; y: number }> = [];
+  private cursorSample: CursorSample = { kind: 'unpositioned' };
+  private cursorJob: CursorJob = { kind: 'idle' };
+  private cursorOverlay: CursorOverlay = { kind: 'dot' };
+  private pointer: Pointer = initialPointer;
+  private touchEmulation: TouchEmulation = { kind: 'no-touch' };
+  private ripple:
+    | { kind: 'absent' }
+    | { kind: 'installed'; dark: HTMLElement; light: HTMLElement } = {
+    kind: 'absent',
+  };
+  // Flush applies the DOM changes for a seek before the cursor style is read.
+  private cursorReadiness: 'seeking' | 'ready' = 'ready';
+  private replayEnd: 'not-reached' | 'reached' = 'not-reached';
+  private smooth: SmoothReplay;
 
   private emitter: Emitter = mitt();
 
-  private nextUserInteractionEvent: eventWithTime | null;
+  private gap: Gap = { kind: 'uninitialised' };
+  private skip: Skip = { kind: 'not-skipping' };
+  // A mouse batch can run before its timestamp. The largest observed lead bounds the
+  // search for the next interaction.
+  private batchLead = 0;
 
   private legacy_missingNodeRetryMap: missingNodeMap = {};
 
@@ -161,7 +288,7 @@ export class Replayer {
 
   private newDocumentQueue: addedNodeMutation[] = [];
 
-  private mousePos: mouseMovePos | null = null;
+  private mousePos: (mouseMovePos & { at: Position }) | null = null;
   private touchActive: boolean | null = null;
   private lastMouseDownEvent: [Node, Event] | null = null;
 
@@ -208,6 +335,7 @@ export class Replayer {
       triggerFocus: true,
       UNSAFE_replayCanvas: false,
       pauseAnimation: true,
+      smoothScroll: false,
       mouseTail: defaultMouseTailConfig,
       useVirtualDom: true, // Virtual-dom optimization is enabled by default.
       logger: console,
@@ -319,9 +447,17 @@ export class Replayer {
           this.mousePos.id,
           true,
           this.mousePos.debugData,
+          this.mousePos.at,
         );
         this.mousePos = null;
       }
+      // an interaction without a position can change the pointer too
+      if (this.cursorMode().mode === 'state')
+        this.mouse.classList.toggle(
+          'touch-device',
+          this.pointer.type === 'touch',
+        );
+      this.cursorReadiness = 'ready';
 
       if (this.touchActive === true) {
         this.mouse.classList.add('touch-active');
@@ -346,11 +482,13 @@ export class Replayer {
       this.mirror.reset();
       this.styleMirror.reset();
       this.mediaManager.reset();
+      this.resetCursor();
     });
 
     const timer = new Timer([], {
       speed: this.config.speed,
       onExhausted: this.onTimerExhausted,
+      getSkipEnd: this.getSkipEnd,
     });
     const unpackFn = config && config.unpackFn;
     const initialEvents = (
@@ -370,8 +508,21 @@ export class Replayer {
         getCastFn: this.getCastFn,
         applyEventsSynchronously: this.applyEventsSynchronously,
         emitter: this.emitter,
-        isStallMarker: (event) =>
-          this.stallControllers.some((sc) => sc.isStallMarker(event)),
+        isStallMarker: (event) => {
+          const marker = this.stallControllers.some((sc) =>
+            sc.isStallMarker(event),
+          );
+          const { skip } = this;
+          if (
+            skip.kind === 'skipping' &&
+            skip.stop.kind === 'stall-marker' &&
+            skip.stop.marker === event &&
+            (!marker || !this.service.state.context.events.includes(event))
+          ) {
+            this.checkSkipping();
+          }
+          return marker;
+        },
       },
     );
     this.service.start();
@@ -435,6 +586,9 @@ export class Replayer {
         );
       }, 1);
     }
+    this.smooth = new SmoothReplay(this, this.mouse, (p) =>
+      this.drawMouseTail(p),
+    );
   }
 
   public on(event: string, handler: Handler) {
@@ -454,8 +608,9 @@ export class Replayer {
         key as keyof playerConfig
       ] = config[key as keyof playerConfig];
     });
+    this.smooth.configure();
     if (!this.config.skipInactive) {
-      this.backToNormal();
+      this.backToNormalSpeed();
     }
     if (typeof config.speed !== 'undefined') {
       this.speedService.send({
@@ -464,6 +619,14 @@ export class Replayer {
           speed: config.speed,
         },
       });
+    }
+    // The threshold and skip speed depend on the settings. A speed, even an
+    // unchanged one, also ends a skip in the speed service.
+    if (this.config.skipInactive) this.checkSkipping();
+    // `cursor: undefined` restores the default mode, so check for the key
+    if ('cursor' in config) {
+      this.applyCursorMode();
+      this.applyClickEffect();
     }
     if (typeof config.mouseTail !== 'undefined') {
       if (config.mouseTail === false) {
@@ -583,12 +746,15 @@ export class Replayer {
    *   event; defaults to 0 or to the current position while stalled
    */
   public play(timeOffset?: number) {
+    // Playback after finish can start over without a PlayBack event.
     timeOffset = timeOffset ?? (this.isStalled() ? this.getCurrentTime() : 0);
     this.stallTimeOffset = null;
     this.stallResumePlay = true;
     if (this.stallControllers.some((sc) => sc.stallOnPlay(timeOffset))) {
       return;
     }
+    if (this.replayEnd === 'reached') this.resetCursor();
+    this.replayEnd = 'not-reached';
     this.service.send({ type: 'PLAY', payload: { timeOffset } });
     this.iframe.contentDocument
       ?.getElementsByTagName('html')[0]
@@ -649,6 +815,11 @@ export class Replayer {
     this.mirror.reset();
     this.styleMirror.reset();
     this.mediaManager.reset();
+    if (this.cursorJob.kind === 'awaiting-frame')
+      cancelAnimationFrame(this.cursorJob.raf);
+    if (this.cursorJob.kind === 'awaiting-paint')
+      clearTimeout(this.cursorJob.timeout);
+    this.cursorJob = { kind: 'disposed' };
     this.config.root.removeChild(this.wrapper);
     this.emitter.emit(ReplayerEvents.Destroy);
   }
@@ -690,6 +861,20 @@ export class Replayer {
       } else {
         // isSync e.g. live replay 'catchup'
         this.getCastFn(event, true)();
+        if (this.isUserInteraction(event) && this.gap.kind !== 'deferred') {
+          const { gap } = this;
+          // A late interaction can change the start of the gap, including at the first
+          // event's timestamp.
+          this.gap =
+            gap.kind === 'before-first-interaction' &&
+            getEarliestTimestamp(event) < gap.start
+              ? {
+                  ...gap,
+                  inactiveFrom: Math.max(gap.inactiveFrom, event.timestamp),
+                }
+              : afterInteraction(gap, event);
+          if (this.config.skipInactive) this.checkSkipping();
+        }
       }
     } else if (timer.isActive()) {
       addDelay(event, baselineTime);
@@ -697,7 +882,11 @@ export class Replayer {
         doAction: this.getCastFn(event, false),
         delay: event.delay!,
       });
+      if (this.config.skipInactive && this.isUserInteraction(event)) {
+        this.checkSkipping();
+      }
     }
+    this.smooth.added(event);
     // throttle to protect against rapid calls to addEvent
     cancelAnimationFrame(this.addEventEmitThrottle);
     this.addEventEmitThrottle = requestAnimationFrame(() => {
@@ -706,7 +895,11 @@ export class Replayer {
   }
 
   private registerEvent(event: eventWithTime) {
-    if (indicatesTouchDevice(event)) {
+    this.batchLead = Math.max(
+      this.batchLead,
+      event.timestamp - getEarliestTimestamp(event),
+    );
+    if (this.cursorMode().mode === 'dot' && indicatesTouchDevice(event)) {
       this.mouse.classList.add('touch-device');
     }
     this.stallControllers.forEach((sc) => sc.registerEvent(event));
@@ -720,7 +913,8 @@ export class Replayer {
       if (this.timer.hasUpcomingActions()) return; // if added in 50ms window
       if (!this.service.state.matches('playing')) return;
       this.service.send('END');
-      this.backToNormal();
+      this.backToNormalSpeed();
+      this.replayEnd = 'reached';
       this.emitter.emit(ReplayerEvents.Finish);
     }, 50);
   };
@@ -750,7 +944,10 @@ export class Replayer {
 
     this.mouse = document.createElement('div');
     this.mouse.classList.add('replayer-mouse');
+    this.applyClickEffect();
     this.wrapper.appendChild(this.mouse);
+    // Use the pack's default arrow until a pointer event supplies a target.
+    if (this.cursorMode().mode === 'state') this.updateCursor();
 
     if (this.config.mouseTail !== false) {
       this.mouseTail = document.createElement('canvas');
@@ -790,25 +987,70 @@ export class Replayer {
   };
 
   private applyEventsSynchronously = (events: Array<eventWithTime>) => {
+    // the player emits Flush right after this
+    this.cursorReadiness = 'seeking';
+    // a full snapshot holds no pointer, so a seek from one takes the pointer
+    // from the events before it
+    const checkout = events.find((e) => e.type === EventType.FullSnapshot);
+    if (checkout) this.pointerBefore(checkout);
     for (const event of events) {
-      switch (event.type) {
-        case EventType.DomContentLoaded:
-        case EventType.Load:
-          continue;
-        case EventType.FullSnapshot:
-        case EventType.Meta:
-        case EventType.Plugin:
-        case EventType.IncrementalSnapshot:
-          break;
-        default:
-          break;
-      }
-      const castFn = this.getCastFn(event, true);
-      castFn();
+      this.castFnFor(event, 'seek')();
     }
+    if (!this.config.skipInactive) {
+      this.gap = { kind: 'deferred' };
+      return;
+    }
+    this.rebuildGap(this.service.state.context.baselineTime);
+    this.checkSkipping();
   };
 
-  private getCastFn = (event: eventWithTime, isSync = false) => {
+  private rebuildGap(baselineTime: number) {
+    const { events: all } = this.service.state.context;
+    // An earlier array entry can run later than a mouse batch. Stop once its timestamp
+    // cannot beat the best cast time.
+    let gap: Gap = all.length
+      ? {
+          kind: 'before-first-interaction',
+          start: all[0].timestamp,
+          inactiveFrom: all[0].timestamp,
+        }
+      : { kind: 'empty' };
+    const index = findEventIndex(all, baselineTime);
+    // The scheduler pauses at the first unresolved stall marker after the last meta event.
+    let applied = index;
+    for (let i = this.stallControllers.length ? index - 1 : -1; i >= 0; i--) {
+      if (this.isStallMarker(all[i])) applied = i;
+      if (all[i].type === EventType.Meta) break;
+    }
+    // A batch stamped after the playhead may already have started if no unresolved marker
+    // held it back.
+    for (
+      let i = index;
+      applied === index &&
+      i < all.length &&
+      all[i].timestamp <= baselineTime + this.batchLead;
+      i++
+    ) {
+      if (this.isStallMarker(all[i])) break;
+      const time = getEarliestTimestamp(all[i]);
+      if (this.isUserInteraction(all[i]) && time < baselineTime) {
+        gap = afterInteraction(gap, all[i]);
+      }
+    }
+    for (let i = applied - 1; i >= 0; i--) {
+      if (gap.kind === 'after-interaction' && all[i].timestamp <= gap.start)
+        break;
+      if (this.isUserInteraction(all[i])) gap = afterInteraction(gap, all[i]);
+    }
+    this.gap = gap;
+  }
+
+  // the player's machine knows only whether a cast is synchronous
+  private getCastFn = (event: eventWithTime, isSync = false) =>
+    this.castFnFor(event, isSync ? 'catch-up' : 'timer');
+
+  private castFnFor = (event: eventWithTime, phase: CastPhase) => {
+    const isSync = phase !== 'timer';
     let castFn: undefined | (() => void);
     switch (event.type) {
       case EventType.DomContentLoaded:
@@ -855,45 +1097,6 @@ export class Replayer {
       case EventType.IncrementalSnapshot:
         castFn = () => {
           this.applyIncremental(event, isSync);
-          if (isSync) {
-            // do not check skip in sync
-            return;
-          }
-          if (event === this.nextUserInteractionEvent) {
-            this.nextUserInteractionEvent = null;
-            this.backToNormal();
-          }
-          if (this.config.skipInactive && !this.nextUserInteractionEvent) {
-            for (const _event of this.service.state.context.events) {
-              if (_event.timestamp <= event.timestamp) {
-                continue;
-              }
-              if (this.isUserInteraction(_event)) {
-                if (
-                  // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
-                  _event.delay! - event.delay! >
-                  this.config.inactivePeriodThreshold *
-                    this.speedService.state.context.timer.speed
-                ) {
-                  this.nextUserInteractionEvent = _event;
-                }
-                break;
-              }
-            }
-            if (this.nextUserInteractionEvent) {
-              const skipTime =
-                // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
-                this.nextUserInteractionEvent.delay! - event.delay!;
-              const payload = {
-                speed: Math.min(
-                  Math.round(skipTime / SKIP_TIME_INTERVAL),
-                  this.config.maxSpeed,
-                ),
-              };
-              this.speedService.send({ type: 'FAST_FORWARD', payload });
-              this.emitter.emit(ReplayerEvents.SkipStart, payload);
-            }
-          }
         };
         break;
       default:
@@ -902,16 +1105,159 @@ export class Replayer {
       if (castFn) {
         castFn();
       }
-
+      if (
+        !isSync &&
+        this.isUserInteraction(event) &&
+        this.gap.kind !== 'deferred'
+      ) {
+        const before = this.gap;
+        this.gap = afterInteraction(before, event);
+        // An interaction tied with one already applied leaves the gap, and so
+        // the skip, as it was; rechecking each would be quadratic.
+        if (this.config.skipInactive && !sameGap(before, this.gap))
+          this.checkSkipping();
+      }
       for (const plugin of this.config.plugins || []) {
         if (plugin.handler) plugin.handler(event, isSync, { replayer: this });
       }
 
       this.service.send({ type: 'CAST_EVENT', payload: { event } });
 
+      this.smooth.cast(event, phase);
       this.emitter.emit(ReplayerEvents.EventCast, event);
+      // DOM changes can change the computed cursor under a stationary pointer.
+      this.scheduleCursor();
     };
     return wrappedCastFn;
+  };
+
+  private isStallMarker(event: eventWithTime) {
+    return this.stallControllers.some((sc) => sc.isStallMarker(event));
+  }
+
+  private checkSkipping() {
+    if (this.gap.kind === 'deferred') {
+      const { baselineTime, timer } = this.service.state.context;
+      this.rebuildGap(baselineTime + timer.timeOffset);
+    }
+    const { gap } = this;
+    if (
+      gap.kind !== 'before-first-interaction' &&
+      gap.kind !== 'after-interaction'
+    )
+      return;
+    const { events } = this.service.state.context;
+    const start = findEventIndex(events, gap.start);
+    // Search up to batchLead beyond the first match because a later batch can start
+    // sooner. An unresolved stall marker bounds the search in scheduler order.
+    const includeStart = gap.kind === 'before-first-interaction';
+    let next:
+      | { kind: 'none' }
+      | { kind: 'found'; event: eventWithTime; index: number; time: number } = {
+      kind: 'none',
+    };
+    for (let i = start; i < events.length; i++) {
+      if (
+        next.kind === 'found' &&
+        events[i].timestamp > next.time + this.batchLead
+      )
+        break;
+      if (next.kind === 'found' && this.isStallMarker(events[i])) break;
+      if (!this.isUserInteraction(events[i])) continue;
+      const time = getEarliestTimestamp(events[i]);
+      if (
+        (time > gap.start || (includeStart && time === gap.start)) &&
+        (next.kind === 'none' || time < next.time)
+      ) {
+        next = { kind: 'found', event: events[i], index: i, time };
+      }
+    }
+    if (next.kind === 'none') {
+      this.backToNormalSpeed();
+      return;
+    }
+    // The skip lands on the first sample of the next interaction, but the
+    // inactivity starts after the last sample of those applied. An
+    // interaction still to run inside that movement leaves no gap.
+    const length = next.time - gap.inactiveFrom;
+    // The speed chosen by the user. The speed service only records its
+    // normalSpeed once a skip starts, so it is not set for the first check.
+    if (length <= this.config.inactivePeriodThreshold * this.config.speed) {
+      this.backToNormalSpeed();
+      return;
+    }
+    // A mouse batch still moving until inactiveFrom plays at normal speed;
+    // the skip starts once its last sample has run.
+    const { baselineTime } = this.service.state.context;
+    if (gap.inactiveFrom > baselineTime + this.timer.timeOffset) {
+      this.backToNormalSpeed();
+      this.timer.addAction({
+        doAction: () => {
+          if (this.config.skipInactive) this.checkSkipping();
+        },
+        delay: gap.inactiveFrom - baselineTime,
+      });
+      return;
+    }
+    // Stall markers block in array order, even when a later batch has an earlier sample.
+    let stop: SkipStop = { kind: 'interaction' };
+    for (let i = start; i < next.index; i++) {
+      if (this.isStallMarker(events[i])) {
+        stop = { kind: 'stall-marker', marker: events[i] };
+        break;
+      }
+    }
+    const speed =
+      skipSpeedMode(this.config) === 'adaptive'
+        ? adaptiveSkipSpeed(length, this.config.speed, this.config.maxSpeed)
+        : Math.min(
+            Math.round(length / SKIP_TIME_INTERVAL),
+            this.config.maxSpeed,
+          );
+    const previous = this.skip;
+    // Commit before notifying speed listeners because a listener may end or replace the
+    // skip.
+    const skip: Skipping = {
+      kind: 'skipping',
+      target: next.event,
+      stop,
+      speed,
+      announcement:
+        previous.kind === 'not-skipping'
+          ? { kind: 'unannounced' }
+          : previous.announcement,
+    };
+    this.skip = skip;
+    // A speed setting puts the speed service back to normal, so the skip is
+    // resumed without announcing it again.
+    if (
+      !this.speedService.state.matches('skipping') ||
+      speed !== this.timer.speed
+    )
+      this.speedService.send({ type: 'FAST_FORWARD', payload: { speed } });
+    if (this.skip !== skip) return;
+    const { announcement } = skip;
+    if (
+      announcement.kind === 'announced' &&
+      announcement.target === next.event &&
+      announcement.speed === speed
+    )
+      return;
+    skip.announcement = { kind: 'announced', target: next.event, speed };
+    this.emitter.emit(ReplayerEvents.SkipStart, { speed });
+  }
+
+  /** Derived on every read, since a seek moves the baseline. */
+  private getSkipEnd = (): SkipEnd => {
+    const { skip } = this;
+    if (skip.kind !== 'skipping') return { kind: 'not-skipping' };
+    const end =
+      skip.stop.kind === 'stall-marker' ? skip.stop.marker : skip.target;
+    return {
+      kind: 'at',
+      delay:
+        getEarliestTimestamp(end) - this.service.state.context.baselineTime,
+    };
   };
 
   private rebuildFullSnapshot(
@@ -1251,16 +1597,22 @@ export class Replayer {
       case IncrementalSource.MouseMove:
         if (isSync) {
           const lastPosition = d.positions[d.positions.length - 1];
+          // the pointer follows every position, as in playback; only the
+          // overlay skips to the last
+          for (const p of d.positions) this.movePointer(d.source, p.x, p.y);
           this.mousePos = {
             x: lastPosition.x,
             y: lastPosition.y,
             id: lastPosition.id,
             debugData: d,
+            at: { kind: 'known', x: lastPosition.x, y: lastPosition.y },
           };
+          this.sampleWithoutFlush(lastPosition.id, this.mousePos.at);
         } else {
           d.positions.forEach((p) => {
             const action = {
               doAction: () => {
+                this.movePointer(d.source, p.x, p.y);
                 this.moveAndHover(p.x, p.y, p.id, isSync, d);
               },
               delay:
@@ -1287,9 +1639,38 @@ export class Replayer {
         if (d.id === -1) {
           break;
         }
+        // before the lookup: a seek adds nodes to the real mirror only at
+        // Flush, and a release over one still ends the press and moves the
+        // pointer there
+        this.interactPointer(d);
+        const positioned = [
+          MouseInteractions.Click,
+          MouseInteractions.TouchStart,
+          MouseInteractions.TouchEnd,
+          MouseInteractions.MouseDown,
+          MouseInteractions.MouseUp,
+        ].includes(d.type);
+        if (positioned && isSync)
+          this.mousePos = {
+            x: d.x || 0,
+            y: d.y || 0,
+            id: d.id,
+            debugData: d,
+            at: positionOf(d.x, d.y),
+          };
+        if (positioned && isSync)
+          this.sampleWithoutFlush(d.id, positionOf(d.x, d.y));
         const event = new Event(toLowerCase(MouseInteractions[d.type]));
         const target = this.mirror.getNode(d.id);
         if (!target) {
+          if (positioned && !isSync) {
+            this.cursorSample = {
+              kind: 'sampled',
+              id: d.id,
+              at: positionOf(d.x, d.y),
+            };
+            this.scheduleCursor();
+          }
           return this.debugNodeNotFound(d, d.id);
         }
         this.emitter.emit(ReplayerEvents.MouseInteraction, {
@@ -1326,18 +1707,19 @@ export class Replayer {
               } else if (d.type === MouseInteractions.MouseUp) {
                 this.lastMouseDownEvent = null;
               }
-              this.mousePos = {
-                x: d.x || 0,
-                y: d.y || 0,
-                id: d.id,
-                debugData: d,
-              };
             } else {
               if (d.type === MouseInteractions.TouchStart) {
                 // don't draw a trail as user has lifted finger and is placing at a new point
                 this.tailPositions.length = 0;
               }
-              this.moveAndHover(d.x || 0, d.y || 0, d.id, isSync, d);
+              this.moveAndHover(
+                d.x || 0,
+                d.y || 0,
+                d.id,
+                isSync,
+                d,
+                positionOf(d.x, d.y),
+              );
               if (d.type === MouseInteractions.Click) {
                 /*
                  * don't want target.click() here as could trigger an iframe navigation
@@ -1348,8 +1730,11 @@ export class Replayer {
                  * triggers the 'click' css animation in styles/style.css
                  */
                 this.mouse.classList.remove('active');
+                this.setRipplePhase('idle');
                 void this.mouse.offsetWidth;
                 this.mouse.classList.add('active');
+                if (this.ripple.kind === 'installed')
+                  this.setRipplePhase('animating');
               } else if (d.type === MouseInteractions.TouchStart) {
                 void this.mouse.offsetWidth; // needed for the position update of moveAndHover to apply without the .touch-active transition
                 this.mouse.classList.add('touch-active');
@@ -2015,26 +2400,24 @@ export class Replayer {
       return this.debugNodeNotFound(d, d.id);
     }
     const sn = this.mirror.getMeta(target);
+    // smoothScroll glides between samples itself, so it jumps to each one.
+    const behavior = this.smooth.mode.scroll
+      ? 'instant'
+      : isSync
+      ? 'auto'
+      : 'smooth';
     if (target === this.iframe.contentDocument) {
-      this.iframe.contentWindow?.scrollTo({
-        top: d.y,
-        left: d.x,
-        behavior: isSync ? 'auto' : 'smooth',
-      });
+      this.iframe.contentWindow?.scrollTo({ top: d.y, left: d.x, behavior });
     } else if (sn?.type === NodeType.Document) {
       // nest iframe content document
       (target as Document).defaultView?.scrollTo({
         top: d.y,
         left: d.x,
-        behavior: isSync ? 'auto' : 'smooth',
+        behavior,
       });
     } else {
       try {
-        (target as Element).scrollTo({
-          top: d.y,
-          left: d.x,
-          behavior: isSync ? 'auto' : 'smooth',
-        });
+        (target as Element).scrollTo({ top: d.y, left: d.x, behavior });
       } catch (error) {
         /**
          * Seldomly we may found scroll target was removed before
@@ -2252,6 +2635,8 @@ export class Replayer {
           stylesToAdopt;
       else if (targetHost.nodeName === '#document')
         (targetHost as Document).adoptedStyleSheets = stylesToAdopt;
+      // a retry adopts sheets outside an event cast
+      this.scheduleCursor();
 
       /**
        * In the live mode where events are transferred over network without strict order guarantee, some newer events are applied before some old events and adopted stylesheets may haven't been created.
@@ -2306,7 +2691,11 @@ export class Replayer {
     id: number,
     isSync: boolean,
     debugData: incrementalData,
+    at: Position = { kind: 'known', x, y },
   ) {
+    // Keep the last target ID across cursor modes so a live mode change can resolve it.
+    this.cursorSample = { kind: 'sampled', id, at };
+    this.scheduleCursor();
     const target = this.mirror.getNode(id);
     if (!target) {
       return this.debugNodeNotFound(debugData, id);
@@ -2318,10 +2707,249 @@ export class Replayer {
 
     this.mouse.style.left = `${_x}px`;
     this.mouse.style.top = `${_y}px`;
-    if (!isSync) {
+    if (!isSync && !this.smooth.mode.cursor) {
       this.drawMouseTail({ x: _x, y: _y });
     }
     this.hoverElements(target as Element);
+  }
+
+  private cursorMode() {
+    return cursorMode(this.config.cursor);
+  }
+
+  // The ripple adds two rings to the existing click animation.
+  private applyClickEffect() {
+    const ripple = this.cursorMode().click === 'ripple';
+    if (!ripple && this.ripple.kind === 'installed') {
+      this.ripple.dark.remove();
+      this.ripple.light.remove();
+      this.ripple = { kind: 'absent' };
+      this.setRipplePhase('idle');
+    } else if (ripple && this.ripple.kind === 'absent') {
+      const ring = () => {
+        const el = document.createElement('span');
+        el.className = 'replayer-mouse__ripple';
+        return this.mouse.appendChild(el);
+      };
+      const dark = ring();
+      const light = ring();
+      // the light ring starts later, so it ends the ripple
+      light.addEventListener('animationend', () => this.setRipplePhase('idle'));
+      this.ripple = { kind: 'installed', dark, light };
+    }
+  }
+
+  // Newly mounted rings stay idle until a recorded click starts their animation.
+  private setRipplePhase(phase: 'idle' | 'animating') {
+    this.mouse.classList.toggle(
+      'replayer-mouse--rippling',
+      phase === 'animating',
+    );
+  }
+
+  private applyCursorMode() {
+    if (this.cursorMode().mode === 'state') {
+      this.mouse.classList.toggle(
+        'touch-device',
+        this.pointer.type === 'touch',
+      );
+      if (this.cursorReadiness === 'ready') this.updateCursor();
+      else this.scheduleCursor();
+      return;
+    }
+    this.mouse.classList.toggle(
+      'touch-device',
+      this.service.state.context.events.some(indicatesTouchDevice),
+    );
+    this.cursorOverlay = { kind: 'dot' };
+    delete this.mouse.dataset.cursor;
+    delete this.mouse.dataset.pointer;
+    for (const name of ['--rr-cursor', '--rr-cursor-x', '--rr-cursor-y'])
+      this.mouse.style.removeProperty(name);
+  }
+
+  // Replaying from the start forgets the pointer the later position left
+  // behind and shows the cursor from before the first pointer event.
+  private resetCursor() {
+    this.cursorSample = { kind: 'unpositioned' };
+    this.pointer = initialPointer;
+    this.touchEmulation = { kind: 'no-touch' };
+    if (this.cursorMode().mode === 'dot') return;
+    this.mouse.classList.remove('touch-device');
+    this.scheduleCursor();
+  }
+
+  // A mousemove can come from a mouse or a pen, so it only ends a touch.
+  private movePointer(source: IncrementalSource, x: number, y: number) {
+    const at: Position = { kind: 'known', x, y };
+    if (source === IncrementalSource.TouchMove) {
+      // moves are batched, so a batch can arrive after its TouchEnd; only
+      // TouchStart reopens a lifted finger
+      const p = this.pointer;
+      const lifted =
+        p.type === 'touch' &&
+        (p.contact === 'ended' || p.contact === 'cancelled');
+      this.setPointer(
+        { kind: 'touch', contact: lifted ? 'unchanged' : 'active', at },
+        (prev) => (lifted ? prev : { type: 'touch', contact: 'active' }),
+      );
+    } else
+      this.setPointer({ kind: 'implicit', event: 'move', at }, (p) =>
+        p.type === 'touch' || p.type === 'unobserved'
+          ? { type: 'mouse', button: 'unknown' }
+          : p,
+      );
+  }
+
+  private interactPointer(d: mouseInteractionData) {
+    const at = positionOf(d.x, d.y);
+    // the recorder omits pointerType when the interaction type implies it
+    const named =
+      d.pointerType !== undefined
+        ? (toLowerCase(PointerTypes[d.pointerType]) as Pointer['type'])
+        : null;
+    const contact =
+      d.type === MouseInteractions.TouchStart
+        ? 'active'
+        : d.type === MouseInteractions.TouchEnd
+        ? 'ended'
+        : d.type === MouseInteractions.TouchCancel
+        ? 'cancelled'
+        : null;
+    const button =
+      d.type === MouseInteractions.MouseDown
+        ? 'down'
+        : d.type === MouseInteractions.MouseUp
+        ? 'up'
+        : null;
+    if (named === 'touch' || (named === null && contact)) {
+      const c = contact || 'unchanged';
+      // a touch click comes after the tap's emulated mouse events
+      const input: PointerInput =
+        d.type === MouseInteractions.Click
+          ? { kind: 'tap-click' }
+          : { kind: 'touch', contact: c, at };
+      this.setPointer(input, (p) => ({
+        type: 'touch',
+        contact:
+          c !== 'unchanged' ? c : p.type === 'touch' ? p.contact : 'unknown',
+      }));
+    } else if (named) {
+      const type = named;
+      this.setPointer({ kind: 'explicit' }, (p) => ({
+        type,
+        button:
+          button ||
+          (p.type !== 'touch' && p.type !== 'unobserved' && p.type === type
+            ? p.button
+            : 'unknown'),
+      }));
+    } else if (button)
+      this.setPointer({ kind: 'implicit', event: button, at }, () => ({
+        type: 'mouse',
+        button,
+      }));
+  }
+
+  // A late event cast while paused has no subsequent Flush to position the overlay.
+  private sampleWithoutFlush(id: number, at: Position) {
+    if (this.cursorReadiness === 'seeking') return;
+    this.cursorSample = { kind: 'sampled', id, at };
+    this.scheduleCursor();
+  }
+
+  private pointerBefore(checkout: eventWithTime) {
+    this.pointer = initialPointer;
+    this.touchEmulation = { kind: 'no-touch' };
+    for (const e of this.service.state.context.events) {
+      if (e === checkout || e.timestamp > checkout.timestamp) break;
+      if (e.type !== EventType.IncrementalSnapshot) continue;
+      const d = e.data;
+      if (d.source === IncrementalSource.MouseInteraction) {
+        if (d.id !== -1) this.interactPointer(d);
+      } else if (
+        d.source === IncrementalSource.MouseMove ||
+        d.source === IncrementalSource.TouchMove ||
+        d.source === IncrementalSource.Drag
+      )
+        for (const p of d.positions) this.movePointer(d.source, p.x, p.y);
+    }
+  }
+
+  // Touch recordings can also contain mouse input. Show the ring only during touch.
+  private setPointer(input: PointerInput, next: (prev: Pointer) => Pointer) {
+    const { emulated, state } = followTouch(this.touchEmulation, input);
+    this.touchEmulation = state;
+    if (emulated) return;
+    this.pointer = next(this.pointer);
+    // A paused late event has no Flush to update the pointer.
+    if (this.cursorReadiness === 'ready' && this.cursorMode().mode === 'state')
+      this.mouse.classList.toggle(
+        'touch-device',
+        this.pointer.type === 'touch',
+      );
+  }
+
+  // Coalesce cursor style reads after the frame callback and the seek flush.
+  private scheduleCursor() {
+    if (this.cursorJob.kind !== 'idle' || this.cursorMode().mode === 'dot')
+      return;
+    this.cursorJob = {
+      kind: 'awaiting-frame',
+      raf: requestAnimationFrame(() => {
+        this.cursorJob = {
+          kind: 'awaiting-paint',
+          timeout: setTimeout(() => {
+            this.cursorJob = { kind: 'idle' };
+            this.updateCursor();
+          }),
+        };
+      }),
+    };
+  }
+
+  private cursorState(resolveAuto: boolean): CursorState {
+    const pointerType = pointerTypeOf(this.pointer);
+    const pressed = isPressed(this.pointer);
+    const sample = this.cursorSample;
+    const target =
+      sample.kind === 'sampled'
+        ? (this.mirror.getNode(sample.id) as Element | null)
+        : null;
+    const cursor =
+      sample.kind === 'sampled' && target
+        ? cursorKeyword(resolveCursor(target, sample.at, resolveAuto), pressed)
+        : 'default';
+    return { cursor, pointerType, pressed, target };
+  }
+
+  private updateCursor() {
+    const mode = this.cursorMode();
+    if (mode.mode === 'dot') return;
+    const state = this.cursorState(mode.resolveAuto);
+    const presentation = presentationOf(state, mode.pack);
+    const prev = this.cursorOverlay;
+    this.cursorOverlay = { kind: 'state', state, presentation };
+    this.mouse.dataset.cursor = state.cursor;
+    this.mouse.dataset.pointer = state.pointerType;
+    if (presentation.kind === 'image') {
+      const [x, y] = presentation.hotspot;
+      this.mouse.style.setProperty('--rr-cursor', `url("${presentation.url}")`);
+      this.mouse.style.setProperty('--rr-cursor-x', `${x}`);
+      this.mouse.style.setProperty('--rr-cursor-y', `${y}`);
+    } else {
+      this.mouse.style.setProperty('--rr-cursor', 'none');
+      this.mouse.style.removeProperty('--rr-cursor-x');
+      this.mouse.style.removeProperty('--rr-cursor-y');
+    }
+    if (
+      prev.kind === 'state' &&
+      !(
+        sameShape(prev.state, state) &&
+        samePresentation(prev.presentation, presentation)
+      )
+    )
+      this.emitter.emit(ReplayerEvents.CursorChange, state);
   }
 
   private drawMouseTail(position: { x: number; y: number }) {
@@ -2329,7 +2957,7 @@ export class Replayer {
       return;
     }
 
-    const { lineCap, lineWidth, strokeStyle, duration } =
+    const { lineCap, lineWidth, strokeStyle, duration, taper } =
       this.config.mouseTail === true
         ? defaultMouseTailConfig
         : Object.assign({}, defaultMouseTailConfig, this.config.mouseTail);
@@ -2343,10 +2971,13 @@ export class Replayer {
         return;
       }
       ctx.clearRect(0, 0, this.mouseTail.width, this.mouseTail.height);
-      ctx.beginPath();
-      ctx.lineWidth = lineWidth;
       ctx.lineCap = lineCap;
       ctx.strokeStyle = strokeStyle;
+      if (taper) {
+        return drawTaperedTrail(ctx, this.tailPositions, lineWidth);
+      }
+      ctx.beginPath();
+      ctx.lineWidth = lineWidth;
       ctx.moveTo(this.tailPositions[0].x, this.tailPositions[0].y);
       this.tailPositions.forEach((p) => ctx.lineTo(p.x, p.y));
       ctx.stroke();
@@ -2386,15 +3017,26 @@ export class Replayer {
     );
   }
 
-  private backToNormal() {
-    this.nextUserInteractionEvent = null;
-    if (this.speedService.state.matches('normal')) {
-      return;
+  /**
+   * 'Normal' here means what was last selected in UI, so could be 8x
+   */
+  private backToNormalSpeed() {
+    const previous = this.skip;
+    const ending: Skip = {
+      kind: 'ending',
+      announcement:
+        previous.kind === 'not-skipping'
+          ? { kind: 'unannounced' }
+          : previous.announcement,
+    };
+    this.skip = ending;
+    if (this.speedService.state.matches('skipping'))
+      this.speedService.send({ type: 'BACK_TO_NORMAL' });
+    if (this.skip !== ending) return;
+    this.skip = { kind: 'not-skipping' };
+    if (ending.announcement.kind === 'announced') {
+      this.emitter.emit(ReplayerEvents.SkipEnd, { speed: this.timer.speed });
     }
-    this.speedService.send({ type: 'BACK_TO_NORMAL' });
-    this.emitter.emit(ReplayerEvents.SkipEnd, {
-      speed: this.speedService.state.context.normalSpeed,
-    });
   }
 
   private warnNodeNotFound(d: incrementalData, id: number) {

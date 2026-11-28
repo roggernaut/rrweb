@@ -5,6 +5,9 @@ import {
   IncrementalSource,
 } from '@rrweb/types';
 
+/** Where a skip in progress ends, as a delay like an action's. */
+export type SkipEnd = { kind: 'not-skipping' } | { kind: 'at'; delay: number };
+
 export class Timer {
   public timeOffset = 0;
   public speed: number;
@@ -13,17 +16,24 @@ export class Timer {
   private raf: number | true | null = null;
   private lastTimestamp: number;
   private onExhausted?: () => void;
+  private getSkipEnd: () => SkipEnd;
 
   constructor(
     actions: actionWithDelay[] = [],
     config: {
       speed: number;
       onExhausted?: () => void;
+      getSkipEnd?: () => SkipEnd;
     },
   ) {
     this.actions = actions;
     this.speed = config.speed;
     this.onExhausted = config.onExhausted;
+    this.getSkipEnd = config.getSkipEnd ?? (() => ({ kind: 'not-skipping' }));
+  }
+
+  public get skipEnd(): SkipEnd {
+    return this.getSkipEnd();
   }
 
   /**
@@ -63,7 +73,17 @@ export class Timer {
 
   private rafCheck() {
     const time = performance.now();
-    this.timeOffset += (time - this.lastTimestamp) * this.speed;
+    let next = this.timeOffset + (time - this.lastTimestamp) * this.speed;
+    // While skipping, an overdue action (one scheduled in the past, such as a
+    // stall marker behind a seek) runs before time moves on, and a frame does
+    // not run past the end of the skip while an action before it is due.
+    const skipEnd = this.skipEnd;
+    if (skipEnd.kind === 'at' && this.actions.length) {
+      const due = this.actions[0].delay;
+      if (due < this.timeOffset) next = this.timeOffset;
+      else if (due <= skipEnd.delay) next = Math.min(next, skipEnd.delay);
+    }
+    this.timeOffset = next;
     this.lastTimestamp = time;
     while (this.actions.length) {
       const action = this.actions[0];
@@ -130,23 +150,22 @@ export class Timer {
   }
 }
 
-// TODO: add speed to mouse move timestamp calculation
-export function addDelay(event: eventWithTime, baselineTime: number): number {
-  // Mouse move events was recorded in a throttle function,
-  // so we need to find the real timestamp by traverse the time offsets.
+export function getEarliestTimestamp(event: eventWithTime): number {
+  // Multiple mouse move events can be throttled to a single batch
+  // with earlier mvoements emitted with negative `timeOffset`
+  let negOffset = 0;
   if (
     event.type === EventType.IncrementalSnapshot &&
     event.data.source === IncrementalSource.MouseMove &&
     event.data.positions &&
     event.data.positions.length
   ) {
-    const firstOffset = event.data.positions[0].timeOffset;
-    // timeOffset is a negative offset to event.timestamp
-    const firstTimestamp = event.timestamp + firstOffset;
-    event.delay = firstTimestamp - baselineTime;
-    return firstTimestamp - baselineTime;
+    negOffset = event.data.positions[0].timeOffset;
   }
+  return event.timestamp + negOffset;
+}
 
-  event.delay = event.timestamp - baselineTime;
+export function addDelay(event: eventWithTime, baselineTime: number): number {
+  event.delay = getEarliestTimestamp(event) - baselineTime;
   return event.delay;
 }

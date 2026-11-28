@@ -591,13 +591,14 @@ it('shows the seek preview exactly while a click on the track seeks', async () =
 
   expect(await previewThenClick()).toEqual({ previewed: true, seeked: true });
 
+  // Skipping leaves the track live: the line shows and the click seeks.
   replayer.speedService.send({ type: 'FAST_FORWARD', payload: { speed: 5 } });
   await tick();
   expect(replayer.speedService.state.value).toBe('skipping');
-  expect(await previewThenClick()).toEqual({ previewed: false, seeked: false });
+  expect(await previewThenClick()).toEqual({ previewed: true, seeked: true });
 });
 
-it('shows the seek preview again when skipping ends under a still pointer', async () => {
+it('keeps the seek preview under a still pointer while skipping starts and ends', async () => {
   target = document.body.appendChild(document.createElement('div'));
   player = new Player({
     target,
@@ -618,9 +619,11 @@ it('shows the seek preview again when skipping ends under a still pointer', asyn
     new PointerEvent('pointermove', { clientX: 300, pointerType: 'mouse' }),
   );
   await tick();
+  expect(target.querySelector('.rr-seek-preview')).not.toBeNull();
   replayer.speedService.send({ type: 'FAST_FORWARD', payload: { speed: 5 } });
   await tick();
-  expect(target.querySelector('.rr-seek-preview')).toBeNull();
+  expect(replayer.speedService.state.value).toBe('skipping');
+  expect(target.querySelector('.rr-seek-preview')).not.toBeNull();
   replayer.speedService.send({ type: 'BACK_TO_NORMAL' });
   await tick();
   expect(target.querySelector('.rr-seek-preview')).not.toBeNull();

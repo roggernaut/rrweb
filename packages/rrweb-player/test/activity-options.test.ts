@@ -130,14 +130,15 @@ it('draws activity that starts an idle stretch', async () => {
   expect(layer('inputs')).not.toBeNull();
 });
 
-it('does not seek from the graph while skipping inactivity', async () => {
+it('keeps seeking from the graph while skipping inactivity', async () => {
   await mount({ timeline: { activityGraph: true } });
   player.getReplayer().speedService.send({
     type: 'FAST_FORWARD',
     payload: { speed: 8 },
   });
   await tick();
-  expect(graph()?.disabled).toBe(true);
+  expect(player.getReplayer().speedService.state.value).toBe('skipping');
+  expect(graph()?.disabled).toBe(false);
 });
 
 it('does not seek from the graph during live replay', async () => {
@@ -551,10 +552,7 @@ it('describes the keyboard steps to keyboard users only, with no hover tooltip',
     'ArrowLeft ArrowRight Home End Enter',
   );
 
-  player.getReplayer().speedService.send({
-    type: 'FAST_FORWARD',
-    payload: { speed: 8 },
-  });
+  player.getReplayer().startLive();
   await tick();
   expect(button.hasAttribute('aria-describedby')).toBe(false);
   expect(button.hasAttribute('aria-keyshortcuts')).toBe(false);

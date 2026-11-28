@@ -1,5 +1,6 @@
 export type Panel =
   | 'speed'
+  | 'zoom'
   | 'settings'
   | 'activityGraph'
   | 'download'
