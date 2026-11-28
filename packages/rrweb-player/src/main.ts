@@ -59,5 +59,7 @@ export type {
 export type {
   TimelineMarker,
   TimelineMarkerKind,
+  TimelineMarkerRemoval,
   TimelineMarkerSelection,
+  TimelineMarkerChange,
 } from './types';

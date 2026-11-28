@@ -3,6 +3,7 @@
 </script>
 
 <script lang="ts">
+  import TrashIcon from './TrashIcon.svelte';
   const switchId = `rrweb-switch-${++nextToolbar}`;
   import { createEventDispatcher } from 'svelte';
   import TimePill from './TimePill.svelte';
@@ -72,6 +73,7 @@
     key: string;
     text: string;
     timeOffset: number;
+    removable: boolean;
   }[] = [];
   export let currentChapter: { kind: 'between-chapters' } | { kind: 'in-chapter'; key: string } = { kind: 'between-chapters' };
   const isCurrent = (key: string, at: typeof currentChapter) => at.kind === 'in-chapter' && at.key === key;
@@ -111,11 +113,22 @@
     if (/^(Arrow|Home$|End$|Page)/.test(event.key)) event.stopPropagation();
   }
   $: current = chapters.find((chapter) => isCurrent(chapter.key, currentChapter));
+  // Move focus into the list before removing the focused chapter.
+  function removeChapter(key: string, event: Event) {
+    if (chapters.length === 1) dispatch('focus-timeline');
+    else (event.currentTarget as HTMLElement).closest<HTMLElement>('.rr-control-panel')?.focus();
+    dispatch('remove-chapter', key);
+  }
   function pickChapter(key: string, event: Event) {
     const panelElement = (event.currentTarget as HTMLElement).closest('.rr-control-panel');
     (panelElement?.previousElementSibling as HTMLElement | null)?.focus();
     panel = { kind: 'closed' };
     dispatch('chapter', key);
+  }
+  function chapterKey(chapter: (typeof chapters)[number], event: KeyboardEvent) {
+    if (!chapter.removable || (event.key !== 'Delete' && event.key !== 'Backspace')) return;
+    event.preventDefault();
+    removeChapter(chapter.key, event);
   }
   const jumpLabel = (direction: 'Back' | 'Forward', value: number) =>
     `${direction} ${value} ${value === 1 ? 'second' : 'seconds'}`;
@@ -184,10 +197,23 @@
               type="button"
               class="rr-chapter"
               aria-current={isCurrent(chapter.key, currentChapter) ? 'true' : undefined}
+              aria-keyshortcuts={chapter.removable ? 'Delete' : undefined}
               on:click={(event) => pickChapter(chapter.key, event)}
+              on:keydown={(event) => chapterKey(chapter, event)}
               ><span class="rr-chapter__time">{formatTime(chapter.timeOffset)}</span
               ><span class="rr-chapter__text">{chapter.text}</span></button
             >
+            {#if chapter.removable}
+              <button
+                type="button"
+                class="rr-chapter__remove"
+                tabindex="-1"
+                aria-label={`Remove chapter: ${chapter.text}`}
+                on:mousedown|preventDefault
+                on:click={(event) => removeChapter(chapter.key, event)}
+                ><TrashIcon size={14} /></button
+              >
+            {/if}
           </li>
         {/each}
       </ul>
@@ -524,6 +550,13 @@
     white-space: nowrap;
   }
   .rr-chapter[aria-current='true'] { font-weight: 600; }
+  .rr-toolbar .rr-chapter__remove {
+    display: flex;
+    flex: none;
+    padding: 4px;
+    border-radius: 4px;
+    color: var(--rr-muted);
+  }
   .rr-control-spacer {
     flex: 1;
     min-width: 0;

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import TrashIcon from './TrashIcon.svelte';
   import { createEventDispatcher } from 'svelte';
   import { groupLabel, isActive, markerKey, markerLabel } from '../timeline-markers';
   import type { ActiveMarker, DisplayTimelineMarker } from '../timeline-markers';
@@ -11,6 +12,7 @@
   export let active: ActiveMarker;
   export let defaultColor: string;
   export let element: HTMLDivElement | undefined = undefined;
+  export let removable = false;
   /** How much higher it sits, above markers placed above the track, in pixels. */
   export let raised = 0;
   $: mode = presentation === 'list' ? 'list' : 'preview';
@@ -18,8 +20,12 @@
 
   const dispatch = createEventDispatcher<{
     choose: DisplayTimelineMarker;
+    remove: DisplayTimelineMarker;
   }>();
+  import { canRemove } from '../timeline-markers';
   $: alignment = position < 20 ? 'left' : position > 80 ? 'right' : 'center';
+  const showsTrash = (item: DisplayTimelineMarker, on: boolean, panelMode: typeof mode, count: number) =>
+    canRemove(item, on) && (panelMode === 'list' || count === 1);
 </script>
 
 <!-- Keep focus in the panel on press so removing or selecting a marker cannot reopen its preview. -->
@@ -42,6 +48,7 @@
     <div
       class="rr-custom-event__row"
       class:rr-custom-event__row--current={isActive(item, active)}
+      class:rr-custom-event__row--removable={showsTrash(item, removable, mode, markers.length)}
     >
       {#if mode === 'list'}
         <button
@@ -50,6 +57,7 @@
           data-marker-key={markerKey(item)}
           aria-label={`${markerLabel(item)}: ${item.text}`}
           aria-current={isActive(item, active) ? 'true' : undefined}
+          aria-keyshortcuts={canRemove(item, removable) ? 'Delete' : undefined}
           on:mousedown|preventDefault
           on:click={() => dispatch('choose', item)}
         >
@@ -65,6 +73,16 @@
           {#if isActive(item, active)}<span class="rr-custom-event__current">Current</span>{/if}
           <span class="rr-custom-event__text">{item.text}</span>
         </div>
+      {/if}
+      {#if showsTrash(item, removable, mode, markers.length)}
+        <button
+          type="button"
+          class="rr-custom-event__remove"
+          tabindex="-1"
+          aria-label={`Remove ${markerLabel(item)}: ${item.text}`}
+          on:mousedown|preventDefault
+          on:click={() => dispatch('remove', item)}
+        ><TrashIcon size={16} /></button>
       {/if}
     </div>
   {/each}
@@ -124,6 +142,7 @@
     font: inherit;
     text-align: left;
   }
+  .rr-custom-event__row--removable > .rr-custom-event__choice { padding-right: 34px; }
   button.rr-custom-event__choice { cursor: pointer; }
   /* The stronger fill distinguishes the current marker without relying on color. */
   .rr-custom-event__choice-tick {
@@ -155,4 +174,21 @@
     font-weight: 600;
     line-height: 14px;
   }
+  .rr-custom-event__remove {
+    position: absolute;
+    top: 6px;
+    right: 4px;
+    display: grid;
+    place-items: center;
+    width: 24px;
+    height: 24px;
+    border: 0;
+    border-radius: 4px;
+    padding: 0;
+    background: transparent;
+    color: inherit;
+    opacity: 0.75;
+    cursor: pointer;
+  }
+  .rr-custom-event__remove:hover { background: rgba(255, 255, 255, 0.14); opacity: 1; }
 </style>

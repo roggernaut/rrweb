@@ -53,10 +53,11 @@ export function copyTimelineMarkers(
       typeof marker.text !== 'string' ||
       (marker.label !== undefined && typeof marker.label !== 'string') ||
       (marker.color !== undefined && typeof marker.color !== 'string') ||
+      (marker.movable !== undefined && typeof marker.movable !== 'boolean') ||
       (marker.kind !== undefined && typeof marker.kind !== 'string')
     )
       throw new TypeError(
-        'Timeline markers require unique nonempty IDs, finite nonnegative timeOffset, an endOffset after it if any, string text/label/color/kind.',
+        'Timeline markers require unique nonempty IDs, finite nonnegative timeOffset, an endOffset after it if any, string text/label/color/kind, and a boolean movable if any.',
       );
     ids.add(marker.id);
     return {
@@ -66,6 +67,7 @@ export function copyTimelineMarkers(
       text: marker.text,
       label: marker.label,
       color: marker.color,
+      movable: marker.movable,
       kind: marker.kind,
     };
   });
@@ -154,3 +156,6 @@ export function stackWidth(
     (count > 0 ? 3 + 6 * (String(count).length + 1) : 0)
   );
 }
+
+export const canRemove = (marker: DisplayTimelineMarker, enabled: boolean) =>
+  enabled && marker.source === 'external';

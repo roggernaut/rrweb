@@ -426,13 +426,75 @@ but replacing external markers never removes recorded annotations or alters the
 recording's event order or evidence indexes. The player does not turn markers
 into captions, infer narration steps, or store application evidence links.
 
-### Range markers
+### Range markers, and viewers adding markers
 
 A marker with an `endOffset` covers a section of the recording instead of a
 point: a bar from `timeOffset` to `endOffset`, in a row below the point
 markers. Range markers never stack with point markers. Overlapping ranges each
 take their own row, and the controls grow to fit them. Clicking a range
 selects it like a point marker.
+
+Set `onMarkerChange` to let viewers add and adjust markers, for example to tag
+where a user struggled:
+
+- A double-click in the marker lane below the track adds a point there, and M
+  adds one at the playhead while focus is in the player.
+- Dragging in the lane selects a section.
+- Dragging either end of one of your range markers moves that end, and
+  dragging its bar moves the whole range.
+
+A single click in the lane still seeks, as on the track. The player only
+reports the change, in whole milliseconds; a `create` change without an
+`endOffset` is a point. Add or update the marker yourself:
+
+```ts
+let markers: TimelineMarker[] = [];
+const player = new rrwebPlayer({
+  target: document.body,
+  props: {
+    events,
+    features: {
+      timeline: {
+        markers: {
+          onMarkerChange(change) {
+            markers =
+              change.type === 'create'
+                ? [
+                    ...markers,
+                    {
+                      id: crypto.randomUUID(),
+                      text: 'Friction',
+                      timeOffset: change.timeOffset,
+                      endOffset: change.endOffset,
+                    },
+                  ]
+                : markers.map((marker) =>
+                    marker.id === change.id
+                      ? {
+                          ...marker,
+                          timeOffset: change.timeOffset,
+                          endOffset: change.endOffset,
+                        }
+                      : marker,
+                  );
+            player.setTimelineMarkers(markers);
+          },
+        },
+      },
+    },
+  },
+});
+```
+
+While a drag lasts, the bar itself follows the pointer, and a line from each
+end runs up through the track with the time it stands for.
+
+Set `movable: false` on one of your range markers to keep viewers from moving
+or resizing it. They can still select it.
+
+Selecting and moving sections takes a pointer; M adds a point from the
+keyboard. Range markers themselves are reachable and selectable by keyboard
+like point markers.
 
 ### Kinds of markers
 
@@ -472,7 +534,10 @@ features: {
   preview names it. With `seekPreview: { time: false }`, the seek preview shows
   the chapter name alone. With `features.toolbar`, the name of the chapter being
   played shows beside the time; it opens a list of the chapters, and picking
-  one plays from its start (through `onSelect`, like any marker).
+  one plays from its start (through `onSelect`, like any marker). With
+  `onRemove`, Delete or the trash can in that list removes a chapter. Viewers
+  cannot drag chapters, and while only chapter kinds show they cannot add
+  markers.
 
 `features.timeline.markers.chapterTitles` turns either place a chapter's name
 shows off on its own: `{ toolbar: false }` leaves the name out of the toolbar,
@@ -488,6 +553,20 @@ every kind shows. Markers without a known kind, and recorded notes, are Notes,
 and recorded custom events are Custom events. The switches for each kind show
 when there is more than one kind. Markers of
 different kinds less than 9 pixels apart still share a stack.
+
+### Removing markers
+
+Set `onRemove` to let viewers remove your markers. A viewer presses Delete or
+Backspace on a focused marker, or clicks Remove in its panel. Recorded markers
+always stay. The player reports the marker's ID; drop the marker
+yourself:
+
+```ts
+onRemove({ id }) {
+  markers = markers.filter((marker) => marker.id !== id);
+  player.setTimelineMarkers(markers);
+},
+```
 
 ## Methods on the rrwebPlayer component
 

@@ -7,6 +7,7 @@
   export let active: ActiveMarker;
   export let defaultColor: string;
   export let expanded: boolean;
+  export let removable = false;
   /** Where the stack sits: below the track, on it, or above it. */
   export let placement: 'below' | 'track' | 'above' = 'below';
 
@@ -40,6 +41,7 @@
     aria-current={activeMarker ? 'true' : undefined}
     aria-haspopup={stacked ? 'dialog' : undefined}
     aria-expanded={stacked ? expanded : undefined}
+    aria-keyshortcuts={removable ? 'Delete' : undefined}
     data-marker-key={markerKey(first)}
     on:mousedown|preventDefault
     on:click

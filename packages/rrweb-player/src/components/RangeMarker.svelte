@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { createEventDispatcher } from 'svelte';
   import { isActive, markerKey, markerLabel } from '../timeline-markers';
   import type { ActiveMarker, DisplayTimelineMarker } from '../timeline-markers';
 
@@ -10,7 +11,19 @@
   export let top: number;
   export let active: ActiveMarker;
   export let defaultColor: string;
+  export let movable: boolean;
+  /** Whether its ends can be dragged; a short range keeps only its bar. */
+  export let resizable = true;
+  export let removable = false;
+
   $: isCurrent = isActive(marker, active);
+  const EDGES = ['start', 'end'] as const;
+  const dispatch = createEventDispatcher<{
+    grab: { part: 'start' | 'end' | 'bar'; event: PointerEvent };
+  }>();
+  function grab(part: 'start' | 'end' | 'bar', event: PointerEvent) {
+    if (movable) dispatch('grab', { part, event });
+  }
 </script>
 
 <div
@@ -22,9 +35,12 @@
   <button
     type="button"
     class="rr-custom-event"
+    class:rr-custom-event--movable={movable}
     aria-label={`${markerLabel(marker)}: ${marker.text}`}
     aria-current={isCurrent ? 'true' : undefined}
+    aria-keyshortcuts={removable ? 'Delete' : undefined}
     data-marker-key={markerKey(marker)}
+    on:pointerdown={(event) => grab('bar', event)}
     on:mousedown|preventDefault
     on:click
     on:mouseenter
@@ -38,6 +54,16 @@
       style:background={marker.color ?? defaultColor}
     />
   </button>
+  {#if movable && resizable}
+    {#each EDGES as edge}
+      <!-- The range button provides the keyboard target for the pointer handles. -->
+      <span
+        class="rr-custom-event__edge rr-custom-event__edge--{edge}"
+        aria-hidden="true"
+        on:pointerdown={(event) => grab(edge, event)}
+      />
+    {/each}
+  {/if}
 </div>
 
 <style>
@@ -64,6 +90,7 @@
     position: absolute;
     inset: -3px 0;
   }
+  .rr-custom-event--movable { cursor: grab; touch-action: pan-y; }
   .rr-custom-event:focus-visible {
     outline: 2px solid rgb(73, 80, 246);
     outline-offset: 2px;
@@ -81,4 +108,16 @@
   }
   .rr-custom-event__range--active { top: -2px; height: calc(100% + 4px); border-radius: 3px; }
 
+  .rr-custom-event__edge {
+    position: absolute;
+    top: -3px;
+    width: 8px;
+    height: 12px;
+    cursor: ew-resize;
+    touch-action: pan-y;
+    z-index: 1;
+  }
+  /* Inside the bar, so the ends of ranges that meet never overlap. */
+  .rr-custom-event__edge--start { left: 0; }
+  .rr-custom-event__edge--end { right: 0; }
 </style>
