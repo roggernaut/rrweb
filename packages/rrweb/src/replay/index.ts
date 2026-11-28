@@ -107,6 +107,13 @@ const defaultMouseTailConfig = {
   strokeStyle: 'red',
 } as const;
 
+// Browsers offer no autofill on readonly fields, and the Replayer can
+// still set their values.
+function markReadOnly(node: Node | RRNode) {
+  if (node.nodeName === 'INPUT' || node.nodeName === 'TEXTAREA')
+    (node as Element | RRElement).setAttribute('readonly', '');
+}
+
 function indicatesTouchDevice(e: eventWithTime) {
   return (
     e.type == EventType.IncrementalSnapshot &&
@@ -931,6 +938,7 @@ export class Replayer {
     const collectedIframes: AppendedIframe[] = [];
     const collectedDialogs = new Set<HTMLDialogElement>();
     const afterAppend = (builtNode: Node, id: number) => {
+      markReadOnly(builtNode);
       if (builtNode.nodeName === 'DIALOG')
         collectedDialogs.add(builtNode as HTMLDialogElement);
       this.collectIframeAndAttachDocument(collectedIframes, builtNode);
@@ -1048,6 +1056,7 @@ export class Replayer {
     const collectedIframes: AppendedIframe[] = [];
     const collectedDialogs = new Set<HTMLDialogElement>();
     const afterAppend = (builtNode: Node, id: number) => {
+      markReadOnly(builtNode);
       if (builtNode.nodeName === 'DIALOG')
         collectedDialogs.add(builtNode as HTMLDialogElement);
       this.collectIframeAndAttachDocument(collectedIframes, builtNode);
@@ -1690,6 +1699,7 @@ export class Replayer {
          */
         afterAppend,
       }) as Node | RRNode;
+      markReadOnly(target);
 
       // legacy data, we should not have -1 siblings any more
       if (mutation.previousId === -1 || mutation.nextId === -1) {
@@ -2000,6 +2010,7 @@ export class Replayer {
           }
         }
       }
+      markReadOnly(target);
     });
   }
 
