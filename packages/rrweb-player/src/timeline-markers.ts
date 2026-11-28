@@ -2,7 +2,18 @@ import type { TimelineMarker } from './features';
 
 export type DisplayTimelineMarker = Readonly<TimelineMarker> & {
   source: 'recorded' | 'external';
+  display?: 'tick' | 'dot' | 'chapter';
+  placement?: 'below' | 'track' | 'above';
 };
+export const shapeOf = (
+  marker: DisplayTimelineMarker,
+): 'point' | 'range' | 'chapter' =>
+  marker.endOffset === undefined
+    ? 'point'
+    : marker.display === 'chapter'
+    ? 'chapter'
+    : 'range';
+
 /** The track's width in pixels, once layout gives it one. Before that, or
  * while the player is hidden, it has no width to limit markers by. */
 export type TrackWidth =
@@ -34,20 +45,28 @@ export function copyTimelineMarkers(
       ids.has(marker.id) ||
       !Number.isFinite(marker.timeOffset) ||
       marker.timeOffset < 0 ||
+      (marker.endOffset !== undefined &&
+        !(
+          Number.isFinite(marker.endOffset) &&
+          marker.endOffset > marker.timeOffset
+        )) ||
       typeof marker.text !== 'string' ||
       (marker.label !== undefined && typeof marker.label !== 'string') ||
-      (marker.color !== undefined && typeof marker.color !== 'string')
+      (marker.color !== undefined && typeof marker.color !== 'string') ||
+      (marker.kind !== undefined && typeof marker.kind !== 'string')
     )
       throw new TypeError(
-        'Timeline markers require unique nonempty IDs, finite nonnegative timeOffset, and string text/label/color.',
+        'Timeline markers require unique nonempty IDs, finite nonnegative timeOffset, an endOffset after it if any, string text/label/color/kind.',
       );
     ids.add(marker.id);
     return {
       id: marker.id,
       timeOffset: marker.timeOffset,
+      endOffset: marker.endOffset,
       text: marker.text,
       label: marker.label,
       color: marker.color,
+      kind: marker.kind,
     };
   });
 }
@@ -117,9 +136,9 @@ export function stackTicks(
     : [...markers.slice(0, tickCount - 1), shown];
 }
 
-/** How wide a marker's tick is drawn, in pixels. */
-export const tickWidth = (_marker: DisplayTimelineMarker, _active: boolean) =>
-  3;
+/** How wide a marker's tick is drawn, in pixels: a dot is wider, more so when active. */
+export const tickWidth = (marker: DisplayTimelineMarker, active: boolean) =>
+  marker.display === 'dot' ? (active ? 10 : 7) : 3;
 
 export function stackWidth(
   ticks: readonly DisplayTimelineMarker[],
