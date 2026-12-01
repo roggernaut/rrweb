@@ -37,13 +37,15 @@
     if (event.key !== 'Escape' || event.defaultPrevented || visibility === 'hidden') return;
     const active = (graph.getRootNode() as Document | ShadowRoot).activeElement;
     const focused = active === graph;
+    const ownsFocus = active?.closest('.rr-player') === container;
     if (!focused && active?.closest('[role="dialog"]')) return;
+    if (visibility === 'shown' && !ownsFocus) return;
     if (!focused && visibility === 'auto' && (hover.kind !== 'watching' || !hover.below)) return;
     dismissed = true;
     dispatch('preview', { kind: 'cleared' });
     dispatch('choose', { kind: 'cleared', reason: 'escape' });
     dispatch('dismiss', focused);
-    event.preventDefault();
+    if (ownsFocus) event.preventDefault();
   }
   let graph: HTMLButtonElement;
   // Compare against the graph's current top edge because a resize can move it under a

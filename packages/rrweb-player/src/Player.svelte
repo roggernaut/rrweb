@@ -217,9 +217,12 @@
     if (!player.hasAttribute('tabindex')) player.tabIndex = -1;
     player.focus();
   }
-  function keepFocusInPlayer() {
+  function keepFocusInPlayer(surfaceStays: boolean, panControlsStay: boolean) {
     const focus = focusOfPlayer();
-    if (focus.kind !== 'own-focus' || !isZoomSurface(focus.element)) return;
+    if (focus.kind !== 'own-focus') return;
+    const surfaceWillDisappear = !surfaceStays && isZoomSurface(focus.element);
+    const panControlsWillDisappear = !panControlsStay && focus.element.closest('.rr-pan-controls');
+    if (!surfaceWillDisappear && !panControlsWillDisappear) return;
     const zoomButton = zoomButtonStays
       ? popoverTriggers(player, 'zoom').find((trigger) =>
           owns(playerOf(trigger), player),
@@ -238,7 +241,7 @@
   // Keeps the player focusable while it holds focus taken from the viewport,
   // even if the host has just turned zoom off.
   let holdingFocus = false;
-  $: if (!hasSurface) keepFocusInPlayer();
+  $: keepFocusInPlayer(hasSurface, zoom > 1);
   function fitOnEscape(event: KeyboardEvent) {
     // Escape closes an open panel in the player that owns it.
     const panelOpen = openPopovers(player).some((panel) =>
@@ -736,7 +739,7 @@
   <div class="rr-player__viewport" {style}>
     {#if hasSurface}
       <ZoomPan
-        tabStop={zoom > 1 || !controllerAvailable}
+        tabStop={zoom > 1 || (!controllerAvailable && !showPlayOverlay)}
         {clickToPlay}
         {playback}
         {frame}

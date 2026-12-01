@@ -147,6 +147,9 @@ try {
   const graphToggle = button('Activity graph');
   await graphToggle.click();
   assert.equal(await graphToggle.getAttribute('aria-pressed'), 'true');
+  await page.locator('#after').focus();
+  await page.keyboard.press('Escape');
+  assert.equal(await graphToggle.getAttribute('aria-pressed'), 'true');
   await graph.focus();
   await page.keyboard.press('Escape');
   assert.equal(await focused(), 'Activity graph');
@@ -155,6 +158,9 @@ try {
   await page.evaluate(() => window.player.setZoom(2));
   await button('Pan right').click();
   assert.match(await page.locator('.replayer-wrapper').evaluate(el => el.style.translate), /^-/);
+  await page.keyboard.press('Escape');
+  assert.equal(await button('Pan right').count(), 0);
+  assert.equal(await page.getByRole('button', { name: /zoom/i }).evaluate(el => el === document.activeElement), true);
 
   await page.evaluate(() => window.player.getReplayer().enableInteract());
   assert.equal(await page.locator('.replayer-wrapper iframe').getAttribute('aria-hidden'), null);

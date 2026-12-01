@@ -40,6 +40,7 @@ export function observeElementSize(
 ) {
   measure(node);
   if (typeof ResizeObserver === 'undefined') return;
+  // eslint-disable-next-line compat/compat -- The constructor is feature-tested above.
   const observer = new ResizeObserver(() => measure(node));
   observer.observe(node);
   return { destroy: () => observer.disconnect() };
