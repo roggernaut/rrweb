@@ -670,19 +670,23 @@
   // focus. Focus then moves to the same marker's stack, or to the timeline.
   // Focus the viewer moved elsewhere stays there. (A list's choices survive
   // text changes, and a list closes when its members change.)
-  let restoration: { kind: 'none' } | { kind: 'pending'; key: string } = { kind: 'none' };
+  let restoration: { kind: 'none' } | { kind: 'pending'; key: string; element: HTMLElement } = { kind: 'none' };
   beforeUpdate(() => {
     const element = focusedElement();
     // An update can run twice in one flush; the second must not forget
     // what the first saw.
     if (element instanceof HTMLElement && layer?.contains(element) && element.dataset.markerKey)
-      restoration = { kind: 'pending', key: element.dataset.markerKey };
+      restoration = { kind: 'pending', key: element.dataset.markerKey, element };
   });
   afterUpdate(() => {
     const was = restoration;
     restoration = { kind: 'none' };
     const now = focusedElement();
-    if (was.kind === 'none' || (now && now !== layer.ownerDocument.body)) return;
+    if (
+      was.kind === 'none' ||
+      layer.contains(was.element) ||
+      (now && now !== layer.ownerDocument.body)
+    ) return;
     const next = triggerOf(was.key);
     if (next) next.focus();
     else dispatch('focus-timeline');

@@ -62,7 +62,7 @@ function layOutReplay(width = 800, height = 600) {
 }
 const trueSizeLabel = () =>
   target.querySelector<HTMLButtonElement>(
-    '[aria-label="Show the replay at its recorded size"]',
+    '[aria-label^="True size"]',
   );
 const zoomValue = () =>
   target.querySelector('.rr-control-value')?.textContent?.trim();
@@ -643,7 +643,7 @@ describe('replay zoom', () => {
     await openZoomPanel();
     const trueSize = () =>
       target.querySelector<HTMLButtonElement>(
-        '[aria-label="Show the replay at its recorded size"]',
+        '[aria-label^="True size"]',
       );
     const value = () =>
       target.querySelector('.rr-control-value')?.textContent?.trim();
@@ -745,7 +745,7 @@ describe('replay zoom', () => {
     recordedSize();
     await openZoomPanel();
     const label = target.querySelector<HTMLButtonElement>(
-      '[aria-label="Show the replay at its recorded size"]',
+      '[aria-label^="True size"]',
     )!;
     label.focus();
     label.click();
@@ -756,7 +756,7 @@ describe('replay zoom', () => {
     await tick();
     expect(
       target.querySelector(
-        '[aria-label="Show the replay at its recorded size"]',
+        '[aria-label^="True size"]',
       ),
     ).toBeNull();
     expect(document.activeElement).toBe(
@@ -773,7 +773,7 @@ describe('replay zoom', () => {
     await openZoomPanel();
     target
       .querySelector<HTMLButtonElement>(
-        '[aria-label="Show the replay at its recorded size"]',
+        '[aria-label^="True size"]',
       )!
       .click();
     await tick();
@@ -938,7 +938,7 @@ describe('replay zoom', () => {
     await openZoomPanel();
     expect(
       target.querySelector(
-        '[aria-label="Show the replay at its recorded size"]',
+        '[aria-label^="True size"]',
       ),
     ).toBeNull();
     player.$destroy();
@@ -950,7 +950,7 @@ describe('replay zoom', () => {
     await openZoomPanel();
     expect(
       target.querySelector(
-        '[aria-label="Show the replay at its recorded size"]',
+        '[aria-label^="True size"]',
       ),
     ).toBeNull();
   });

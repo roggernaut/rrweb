@@ -18,6 +18,7 @@
   import { followReplayCursor, getFrameScale } from '../cursor-camera';
   import type { Playback } from '../utils';
   export let clickToPlay = true;
+  export let tabStop = true;
   export let playback: Playback = 'paused';
   $: paused = playback === 'paused' || playback === 'stalled-paused';
   const hintId = `rrweb-zoom-hint-${++nextHint}`;
@@ -191,19 +192,27 @@
     handoff = 'none';
     surface?.focus();
   });
+  const directions = { left: [50, 0], right: [-50, 0], up: [0, 50], down: [0, -50] };
+  function panBy(direction: keyof typeof directions) {
+    if (zoom <= 1) return;
+    const [x, y] = directions[direction];
+    followCursor = false;
+    paint(clamp({ x: pan.x + x, y: pan.y + y }));
+  }
+  const panButtons = [['left', '←'], ['up', '↑'], ['down', '↓'], ['right', '→']] as const;
   function keydown(e: KeyboardEvent) {
     if (zoom <= 1 || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
-    const delta = {ArrowLeft:[50,0],ArrowRight:[-50,0],ArrowUp:[0,50],ArrowDown:[0,-50]}[e.key];
-    if (!delta) return;
-    e.preventDefault(); followCursor = false;
-    paint(clamp({ x: pan.x + delta[0], y: pan.y + delta[1] }));
+    const direction = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down' }[e.key] as keyof typeof directions | undefined;
+    if (!direction) return;
+    e.preventDefault();
+    panBy(direction);
   }
 </script>
 <!-- With click-to-play the surface is a button. Without it, it only pans,
      so it is a focusable group that describes its keys. -->
 <!-- svelte-ignore a11y-no-noninteractive-tabindex a11y-no-static-element-interactions -->
 <svelte:element this={tag} type={clickToPlay ? 'button' : undefined}
-  role={clickToPlay ? undefined : 'group'} tabindex={clickToPlay ? undefined : 0}
+  role={clickToPlay ? undefined : 'group'} tabindex={tabStop ? 0 : -1}
   aria-roledescription={clickToPlay ? undefined : 'zoomed replay'}
   class="rr-player__surface" class:clickable={clickToPlay} class:zoomed={zoom > 1} bind:this={surface}
   aria-label={!clickToPlay
@@ -219,6 +228,11 @@
   on:pointerleave={leave} on:pointerup={end} on:pointercancel={end} on:lostpointercapture={end}
   on:keydown={keydown} on:click={click} />
 {#if zoom > 1}
+  <div class="rr-pan-controls" role="group" aria-label="Pan replay">
+    {#each panButtons as [direction, arrow]}
+      <button type="button" aria-label={`Pan ${direction}`} on:click={() => panBy(direction)}>{arrow}</button>
+    {/each}
+  </div>
   <span id={hintId} class="rr-zoom-hint">Arrow keys move the view. Escape fits the replay.</span>
 {/if}
 <style>
@@ -226,5 +240,30 @@
   .clickable {cursor:pointer;}
   .zoomed {cursor:grab;touch-action:none;user-select:none;}
   .zoomed:active {cursor:grabbing;}
+  .rr-pan-controls {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    z-index: 1;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    padding: 4px;
+    border-radius: 4px;
+    color: var(--rr-text, #11103e);
+    background: var(--rr-surface, #fff);
+  }
+  .rr-pan-controls button {
+    min-width: 28px;
+    min-height: 28px;
+    border: 1px solid currentColor;
+    border-radius: 4px;
+    background: inherit;
+    color: inherit;
+  }
+  .rr-pan-controls button:focus-visible {
+    outline: 2px solid var(--rr-focus, #4950f6);
+    outline-offset: 1px;
+  }
   .rr-zoom-hint {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;}
 </style>

@@ -5,6 +5,7 @@
   import type { eventWithTime } from '@rrweb/types';
   import {
     inlineCss,
+    observeElementSize,
     openFullscreen,
     exitFullscreen,
     getFullscreenElement,
@@ -47,6 +48,7 @@
   } from './features';
   export let features: PlayerFeatures = {};
   $: toolbar = toolbarSettings(features?.toolbar);
+  $: controllerAvailable = showController && (toolbar.kind === 'classic' || controls.play !== false);
   export let controls: PlayerControls = {};
   export let icons: PlayerIcons = {};
   export let recordingTimeZone: string | undefined = undefined;
@@ -80,8 +82,8 @@
   function playFromOverlay(event: MouseEvent) {
     const root = player.getRootNode() as Document | ShadowRoot;
     const focused = root.activeElement === event.currentTarget;
-    controller.play();
-    if (focused) player.focus();
+    controller.toggle();
+    if (focused && controllerAvailable) controller.focusPlayControl();
   }
   export let speedOption: NonNullable<RRwebPlayerOptions['props']['speedOption']> = [1, 2, 4, 8];
   export let speed: NonNullable<RRwebPlayerOptions['props']['speed']> = 1;
@@ -129,6 +131,7 @@
   }
   let shownCaption: CaptionSet | undefined;
   let captionsCovered = false;
+  let highContrastCaptions = false;
   $: captionLook = resolveCaptionStyle(captionStyle);
   $: caption = captionLook.style;
   // A covered bottom caption stays raised until the active caption changes.
@@ -143,6 +146,7 @@
   let markerDepth = 0;
   $: controllerHeight = 80 + markerDepth;
   let player: HTMLElement;
+  let playerWidth = 0;
   let frame: HTMLElement;
   $: zoomOptions = zoomSettings(features?.zoom);
   // The viewer's choice. features.zoom.follow sets where it starts, when
@@ -273,19 +277,20 @@
           width: display.size.width,
           height: Math.max(
             1,
-            display.size.height - (showController ? controllerHeight : 0),
+            display.size.height - (showController ? Math.max(controllerHeight, heightOfControls || 0) : 0),
           ),
         }
-      : { width, height };
+      : { width: Math.min(width, playerWidth || width), height };
   let style: string;
   $: style = inlineCss({
     width: `${viewportSize.width}px`,
     height: `${viewportSize.height}px`,
   });
   let playerStyle: string;
+  let heightOfControls = 80;
   $: playerStyle = inlineCss({
     width: `${width}px`,
-    height: `${height + (showController ? controllerHeight : 0)}px`,
+    height: `${height + (showController ? Math.max(controllerHeight, heightOfControls || 0) : 0)}px`,
   });
 
   const updateScale = (
@@ -484,6 +489,9 @@
     position: relative;
     background: white;
     float: left;
+    display: flex;
+    flex-direction: column;
+    max-width: 100%;
     border-radius: 5px;
     box-shadow: 0 24px 48px rgba(17, 16, 62, 0.12);
   }
@@ -515,6 +523,8 @@
   }
 
   .rr-player__viewport {
+    order: -1;
+    flex: none;
     position: relative;
     container: rrweb-player-viewport / size;
   }
@@ -607,7 +617,7 @@
     box-sizing: border-box;
     padding: 10px 16px;
     border-radius: 6px;
-    background: rgba(24, 29, 40, 0.94);
+    background: #181d28;
     color: #fff;
     font: 1em/1.5 system-ui, sans-serif;
     text-align: center;
@@ -675,20 +685,58 @@
   class="rr-player"
   class:rr-player--click-to-play={clickToPlay === true}
   class:rr-player--toolbar={toolbar.kind === 'compact'}
-  tabindex={showController && jumpSettings(features?.jump).keyboard === 'player'
-    ? 0
-    : zoomOptions.kind === 'enabled' || holdingFocus || showPlayOverlay
-      ? -1
-      : undefined}
+  role="region"
+  aria-label="Replay player"
+  tabindex={zoomOptions.kind === 'enabled' || holdingFocus || showPlayOverlay ||
+    jumpSettings(features?.jump).keyboard === 'player' ? -1 : undefined}
   on:blur={() => (holdingFocus = false)}
   bind:this={player}
+  use:observeElementSize={(element) => (playerWidth = element.clientWidth)}
   style={playerStyle}
   style:--rr-timeline-marker-panel-width={`${Math.min(280, viewportSize.width * 0.7)}px`}
   style:--rr-timeline-marker-panel-height={`${Math.max(48, viewportSize.height - 32)}px`}
 >
+  {#if replayer}
+    <Controller
+      bind:this={controller}
+      bind:markerDepth
+      bind:heightOfControls
+      {features}
+      playerElement={player}
+      {toolbar}
+      controlVisibility={controls}
+      {icons}
+      {recordingTimeZone}
+      fullscreen={display.kind === 'fullscreen'}
+      on:ui-jump={({ detail }) => [...jumpListeners].forEach(listener => listener(detail))}
+      {replayer}
+      maxZoom={limit}
+      {trueZoom}
+      {zoom}
+      trueSize={selection.kind === 'true-size'}
+      trueSizeMark={zoomOptions.kind === 'enabled' && zoomOptions.trueSizeMark}
+      on:zoom={(event) => (selection = event.detail)}
+      bind:followCursor
+      bind:shownCaption
+      bind:captionsCovered
+      bind:highContrastCaptions
+      bind:showCaptions
+      {showController}
+      {autoPlay}
+      {speedOption}
+      {skipInactive}
+      {tags}
+      timelineMarkerColor={markerColor}
+      timelineMarkers={externalMarkers}
+      {activeTimelineMarker}
+      {inactiveColor}
+      on:fullscreen={() => toggleFullscreen()}
+    />
+  {/if}
   <div class="rr-player__viewport" {style}>
     {#if hasSurface}
       <ZoomPan
+        tabStop={zoom > 1 || !controllerAvailable}
         {clickToPlay}
         {playback}
         {frame}
@@ -705,10 +753,11 @@
       bind:this={frame}
       {style}
     />
-    {#if showPlayOverlay && paused}
+    {#if showPlayOverlay && (paused || (!controllerAvailable && playback !== 'live'))}
       <div class="rr-player__play-overlay">
-        <button type="button" aria-label="Play" on:click={playFromOverlay}
-          >▶︎</button
+        <button type="button" tabindex={controllerAvailable ? -1 : undefined}
+          aria-label={paused ? 'Play' : 'Pause'} on:click={playFromOverlay}
+          >{paused ? '▶︎' : 'Ⅱ'}</button
         >
       </div>
     {/if}
@@ -731,45 +780,10 @@
           class:rr-player__caption--middle={captionRow === 'middle'}
           class:rr-player__caption--left={caption.position.endsWith('left')}
           class:rr-player__caption--right={caption.position.endsWith('right')}
-          style:color={caption.color}
-          style:background={caption.background}
-          style:text-shadow={caption.textShadow}>{shownCaption.text}</div>
+          style:color={highContrastCaptions ? '#fff' : caption.color}
+          style:background={highContrastCaptions ? '#181d28' : caption.background}
+          style:text-shadow={highContrastCaptions ? undefined : caption.textShadow}>{shownCaption.text}</div>
       {/if}
     </div>
   </div>
-  {#if replayer}
-    <Controller
-      bind:this={controller}
-      bind:markerDepth
-      {features}
-      playerElement={player}
-      {toolbar}
-      controlVisibility={controls}
-      {icons}
-      {recordingTimeZone}
-      fullscreen={display.kind === 'fullscreen'}
-      on:ui-jump={({ detail }) => [...jumpListeners].forEach(listener => listener(detail))}
-      {replayer}
-      maxZoom={limit}
-      {trueZoom}
-      {zoom}
-      trueSize={selection.kind === 'true-size'}
-      trueSizeMark={zoomOptions.kind === 'enabled' && zoomOptions.trueSizeMark}
-      on:zoom={(event) => (selection = event.detail)}
-      bind:followCursor
-      bind:shownCaption
-      bind:captionsCovered
-      bind:showCaptions
-      {showController}
-      {autoPlay}
-      {speedOption}
-      {skipInactive}
-      {tags}
-      timelineMarkerColor={markerColor}
-      timelineMarkers={externalMarkers}
-      {activeTimelineMarker}
-      {inactiveColor}
-      on:fullscreen={() => toggleFullscreen()}
-    />
-  {/if}
 </div>

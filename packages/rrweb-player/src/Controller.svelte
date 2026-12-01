@@ -74,7 +74,7 @@
     afterUpdate,
     tick,
   } from 'svelte';
-  import { formatTime } from './utils';
+  import { formatTime, observeElementSize } from './utils';
   import SeekPreview, { type PreviewTitle } from './components/SeekPreview.svelte';
   import Switch from './components/Switch.svelte';
   import {
@@ -91,6 +91,10 @@
   import { canRemove, markerKey, shapeOf, markerItemsOf } from './timeline-markers';
   import { parseAnnotationEvent, getActiveCaption } from './annotations';
   import PlayerToolbar from './components/PlayerToolbar.svelte';
+  import ControlPopover from './components/ControlPopover.svelte';
+  import ReplayDetails from './components/ReplayDetails.svelte';
+  import type { PanelState } from './components/control-panel';
+  import type { ActivityOverview } from './activity-overview';
   import { scaleForTimelineIndex } from './recording-timeline';
   import { createReplayTimelineScale, type ReplayTimelineScale } from './timeline-scale';
   import {
@@ -117,6 +121,7 @@
   export let toolbar: ToolbarSettings = { kind: 'classic' };
   $: downloads = downloadSettings(features?.download);
   export let playerElement: HTMLElement;
+  export let heightOfControls = 80;
   $: jumpOptions = jumpSettings(features?.jump);
   $: seconds = jumpOptions.interval.seconds;
 
@@ -179,6 +184,7 @@
   const updateTimeline = createTimelineIndex();
   let inactiveThreshold = replayer.config.inactivePeriodThreshold;
   let timeline = updateTimeline(replayer.events, inactiveThreshold);
+  export let highContrastCaptions = false;
   export let shownCaption: CaptionSet | undefined = undefined;
   let activeCaption: CaptionSet | undefined;
   let showMarkers = true;
@@ -316,7 +322,7 @@
       event.ctrlKey ||
       event.metaKey ||
       // A field focused in a closed shadow root shows only its host.
-      focusOf(event) !== 'visible' ||
+      (event.target !== progressSlider && focusOf(event) !== 'visible') ||
       event
         .composedPath()
         .some((node) => node instanceof Element && node !== progressSlider && node.matches(ARROW_KEY_WIDGETS))
@@ -455,10 +461,7 @@
   ];
   $: removePermissions = { external: !!onRemove, selection: !!selectionOption?.onRemove };
   $: renamePermissions = { external: !!onMarkerChange && !live, selection: !!selectionOption?.onChange && !live };
-  $: adjustPermissions = {
-    external: renamePermissions.external && !trackDisabled,
-    selection: renamePermissions.selection && !trackDisabled,
-  };
+  $: adjustPermissions = renamePermissions;
   function removeItem(item: DisplayTimelineMarker) {
     const remove = item.source === 'selection' ? selectionOption?.onRemove : onRemove;
     remove?.({ id: item.id });
@@ -527,6 +530,11 @@
   // Viewer choices from the toolbar's panel, kept while the host changes the
   // option.
   let activityVisible = true;
+  let graphVisibility: 'auto' | 'shown' | 'hidden' = 'auto';
+  let graphToggle: HTMLButtonElement;
+  function toggleGraph() {
+    graphVisibility = graphVisibility === 'shown' ? 'hidden' : 'shown';
+  }
   let layers = {
     inputs: true,
     scroll: true,
@@ -563,14 +571,28 @@
     navigationMarks: clickMarks(data.navigations, scale),
     samples: activitySamples(data.buckets, scale),
   });
-  // The overview and its plot do not depend on the loaded event count.
-  $: overviewPlot = overview && overviewScale
-    ? plotActivity({
-        buckets: new Map(overview.buckets.map(bucket => [bucket.second, bucket])),
-        clicks: overview.clicks,
-        navigations: overview.navigations,
-      }, overviewScale)
+  // Appending events can update the metadata without changing the overview.
+  let cachedOverview: {
+    overview: ActivityOverview;
+    idleShare: number;
+    scale: ReplayTimelineScale;
+    plot: ReturnType<typeof plotActivity>;
+  } | undefined;
+  function overviewLayout(overview: ActivityOverview, idleShare: number) {
+    if (cachedOverview?.overview === overview && cachedOverview.idleShare === idleShare)
+      return cachedOverview;
+    const scale = createReplayTimelineScale(overview.durationMs, overview.idlePeriods ?? [], idleShare);
+    const plot = plotActivity({
+      buckets: new Map(overview.buckets.map(bucket => [bucket.second, bucket])),
+      clicks: overview.clicks,
+      navigations: overview.navigations,
+    }, scale);
+    return (cachedOverview = { overview, idleShare, scale, plot });
+  }
+  $: fullActivity = overview
+    ? overviewLayout(overview, compression.kind === 'on' ? compression.maxIdleShare : 1)
     : undefined;
+  $: overviewPlot = fullActivity?.plot;
   $: localPlot = localActivity ? plotActivity(localActivity, scale) : undefined;
   $: activity = overviewPlot ?? localPlot;
   type Activity = ReturnType<typeof plotActivity>;
@@ -597,6 +619,49 @@
       return { kind: 'layers-hidden' };
     return { ...activity, kind: 'visible' };
   })();
+  let detailsPanel: PanelState = { kind: 'closed' };
+  let selectionStartAt: number | undefined;
+  $: selectionStart = selectionStartAt === undefined ? undefined : selectionStartAt - timeline.start;
+  function markStart() {
+    selectionStartAt = timeline.start + playhead();
+  }
+  function markEnd() {
+    if (selectionStart === undefined) return;
+    const endOffset = playhead();
+    if (endOffset <= selectionStart) return;
+    createSelection({ timeOffset: selectionStart, endOffset });
+    selectionStartAt = undefined;
+  }
+  function activityEntries(plot: Activity | undefined, available: readonly ActivityLayer[], timeScale: ReplayTimelineScale) {
+    if (!plot) return [];
+    const entries: { time: number; text: string }[] = [];
+    if (available.includes('clicks')) {
+      for (const mark of plot.marks)
+        entries.push({ time: timeScale.positionToTime(mark.from), text: mark.count === 1 ? 'Click' : `${mark.count} clicks` });
+    }
+    if (available.includes('navigation')) {
+      for (const mark of plot.navigationMarks)
+        entries.push({ time: timeScale.positionToTime(mark.from), text: mark.count === 1 ? 'Page change' : `${mark.count} page changes` });
+    }
+    const descriptions = { inputs: 'Input activity', scroll: 'Scroll activity', mouse: 'Pointer activity' };
+    for (const [layerIndex, layer] of ACTIVITY_LAYERS.entries()) {
+      if (!available.includes(layer)) continue;
+      const peaks = new Map<number, { time: number; value: number }>();
+      for (const sample of plot.samples) {
+        const value = sample.layers[layerIndex];
+        const time = timeScale.positionToTime(sample.position);
+        const minute = Math.floor(time / 60000);
+        if (value > (peaks.get(minute)?.value ?? 0)) peaks.set(minute, { time, value });
+      }
+      for (const { time } of peaks.values()) entries.push({ time, text: descriptions[layer] });
+    }
+    return entries.sort((a, b) => a.time - b.time);
+  }
+  $: detailsActivity = detailsPanel.kind === 'pinned' ? activityEntries(activity, allowedLayers, scale) : [];
+  $: detailsMarkers = detailsPanel.kind === 'pinned'
+    ? [...displayMarkers].sort((a, b) => a.timeOffset - b.timeOffset) : [];
+  $: detailsCaptions = detailsPanel.kind === 'pinned'
+    ? timeline.captions.filter((caption): caption is CaptionSet => caption.action === 'set') : [];
   $: activityPanel =
     graph.kind !== 'off' && graph.kind !== 'no-allowed-layers' && graph.kind !== 'nothing-recorded';
   let currentTime = 0;
@@ -614,6 +679,11 @@
   let speedState: 'normal' | 'skipping';
   let progress: HTMLElement;
   let progressSlider: HTMLElement;
+  export function focusPlayControl() {
+    const button = controls?.querySelector<HTMLButtonElement>('[data-rr-play]');
+    button?.focus();
+    return !!button;
+  }
   // A positioned play or pause establishes the resume offset. Finish resets it.
   let resumeFrom: 'unstarted' | 'positioned' | 'finished' = 'unstarted';
   const markPositioned = () => {
@@ -644,13 +714,7 @@
     return index;
   }
   $: localTimeline = indexFor(timeline, inactiveThreshold, compressing);
-  $: overviewScale = overview
-    ? createReplayTimelineScale(
-        overview.durationMs,
-        overview.idlePeriods ?? [],
-        compression.kind === 'on' ? compression.maxIdleShare : 1,
-      )
-    : undefined;
+  $: overviewScale = fullActivity?.scale;
   $: scale = overviewScale ?? scaleForTimelineIndex(localTimeline, inactiveThreshold, compression);
   function position(startTime: number, endTime: number, tagTime: number) {
     const sessionDuration = endTime - startTime;
@@ -660,10 +724,10 @@
     return eventPosition.toFixed(2);
   }
 
-  $: inactivePeriods = (overview
+  $: idleRanges = overview
     ? overview.idlePeriods ?? []
-    : timeline.periods.map(([start, end]) => [start - timeline.start, end - timeline.start])
-  ).map(([start, end]) => ({
+    : timeline.periods.map(([start, end]): [number, number] => [start - timeline.start, end - timeline.start]);
+  $: inactivePeriods = idleRanges.map(([start, end]) => ({
     left: `${position(0, duration, start)}%`,
     width: duration > 0 ? `${(((end - start) / duration) * 100).toFixed(2)}%` : '0.00%',
   }));
@@ -1127,6 +1191,11 @@
     | { kind: 'on-marker'; x: number; y: number }
     | { kind: 'on-track'; position: number; x: number; y: number; owner: 'track' | 'graph' };
   let pointer: TrackPointer = { kind: 'outside' };
+  let previewDismissed = false;
+  function dismissSeekPreview(event: KeyboardEvent) {
+    if (event.key === 'Escape' && seekPreview && pointer.kind === 'on-track')
+      previewDismissed = true;
+  }
   // A time chosen with the keyboard on the activity graph, as a timestamp,
   // so earlier events arriving leave it on the same moment. It wins over
   // the pointer, so the track and the graph never preview two times.
@@ -1189,7 +1258,7 @@
   $: preview = previewOf(tracksPointer, pointer, choice, timeline.start);
   $: graphInteraction = ((): TimelineInteraction => {
     if (preview.kind === 'keyboard') return preview;
-    if (preview.kind === 'pointer' && seekPreview && !live)
+    if (preview.kind === 'pointer' && seekPreview && !previewDismissed && !live)
       return { kind: 'pointer', time: scale.positionToTime(preview.position) };
     return { kind: 'none' };
   })();
@@ -1233,6 +1302,7 @@
   function listenForPreview(node: HTMLElement, on: boolean) {
     const leave = () => {
       pointer = { kind: 'outside' };
+      previewDismissed = false;
     };
     let listener: PreviewListener = { kind: 'off' };
     const resized = () => {
@@ -1248,6 +1318,7 @@
       const method = next ? 'addEventListener' : 'removeEventListener';
       node[method]('pointermove', previewSeek as EventListener);
       node[method]('pointerleave', leave);
+      node.ownerDocument[method]('keydown', dismissSeekPreview as EventListener);
       if (listener.kind === 'on' && listener.resize !== 'unsupported')
         listener.resize.observer.disconnect();
       if (!next) {
@@ -1403,9 +1474,9 @@
   });
 
   afterUpdate(() => {
-    if (skipInactive !== replayer.config.skipInactive) {
-      replayer.setConfig({ skipInactive });
-    }
+    const shouldSkip = skipInactive && shownCaption === undefined;
+    if (shouldSkip !== replayer.config.skipInactive)
+      replayer.setConfig({ skipInactive: shouldSkip });
   });
 
   onDestroy(() => register(undefined));
@@ -1451,7 +1522,9 @@
 
   .rr-controller {
     width: 100%;
-    height: calc(80px + var(--rr-marker-depth, 0px));
+    min-height: calc(80px + var(--rr-marker-depth, 0px));
+    flex: none;
+    box-sizing: border-box;
     background: #fff;
     display: flex;
     flex-direction: column;
@@ -1473,7 +1546,37 @@
     box-sizing: border-box;
     padding: 0 var(--rr-timeline-inset);
   }
+  .rr-controller__actions {
+    display: flex;
+    width: 100%;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    padding-inline-end: 4px;
+    box-sizing: border-box;
+  }
+  .rr-controller__actions :global(.rr-toolbar),
+  .rr-controller__btns {
+    min-width: 0;
+    flex: 1;
+    flex-wrap: wrap;
+  }
+  .rr-controller__actions > :global(.rr-toolbar__control),
+  .rr-graph-toggle {
+    min-height: 28px;
+    border: 1px solid currentColor;
+    border-radius: 4px;
+    background: var(--rr-surface, #fff);
+    color: var(--rr-text, #11103e);
+    font: inherit;
+  }
+  .rr-controller__actions :is(button, input):focus-visible,
+  .rr-controller__actions > :global(button:focus-visible) {
+    outline: 2px solid var(--rr-focus, #4950f6);
+    outline-offset: 2px;
+  }
   .rr-timeline {
+    order: -1;
     width: 80%;
     display: flex;
     align-items: center;
@@ -1608,138 +1711,8 @@
 </style>
 
 {#if showController}
-  <div class="rr-controller" class:rr-controller--toolbar={toolbar.kind === 'compact'} bind:this={controls} style:--rr-marker-depth={hasMarkerLayer ? `${markerDepth}px` : undefined} style:--rr-marker-rows-depth={hasMarkerLayer ? `${rowsDepth}px` : undefined} style:--rr-marker-above={hasMarkerLayer ? `${markerAbove}px` : undefined}>
-    <div
-      class="rr-timeline"
-      class:rr-timeline--toolbar={toolbar.kind === 'compact'}
-      class:rr-timeline--markers={displayMarkers.some((marker) => shapeOf(marker) !== 'chapter') || canCreateSelection}
-      class:rr-timeline--raised={hasMarkerLayer && markerAbove > 0}
-    >
-      {#if toolbar.kind === 'classic'}
-        <span class="rr-timeline__time">{formatTime(currentTime)}</span>
-      {/if}
-      <div
-        class="rr-progress"
-        bind:this={progress}
-        on:click={handleProgressClick}
-        on:keydown={handleProgressKeydown}
-        class:rr-progress--preview={seekPreview}
-        use:listenForPreview={tracksPointer}
-      >
-        <div
-          class="rr-progress__slider"
-          bind:this={progressSlider}
-          role="slider"
-          tabindex="0"
-          aria-label="Playback position"
-          aria-valuemin="0"
-          aria-valuemax={Math.floor(duration / 1000) * 1000}
-          aria-valuenow={accessibleTime}
-          aria-valuetext={`${formatTime(accessibleTime)} of ${formatTime(duration)}`}
-          on:keydown={handleProgressKeydown}
-        />
-        <div
-          class="rr-progress__step"
-          style="width: {percentage}"
-        />
-        {#if seekPreview && preview.kind === 'pointer'}
-          <SeekPreview
-            time={scale.positionToTime(preview.position)}
-            position={preview.position}
-            showTime={seekPreviewMode === 'line-and-time'}
-            title={titleAt(scale.positionToTime(preview.position), shownChapters)}
-          />
-        {/if}
-        {#if compressing}
-          {#each scale.spans.filter((span) => span.idle) as span}
-            <div
-              title="inactive period"
-              class="rr-inactive-period"
-              style:left={`${span.left * 100}%`}
-              style:width={`${(span.right - span.left) * 100}%`}
-              style:color={toolbar.kind === 'compact' ? undefined : inactiveColor}
-            />
-          {/each}
-        {:else}
-          {#each inactivePeriods as period}
-            <div
-              title="inactive period"
-              style="width: {period.width};height: 4px;position: absolute;background: {inactiveColor};left:
-              {period.left};"
-            />
-          {/each}
-        {/if}
-        {#if graph.kind === 'visible'}
-          <TimelineActivity
-            {scale}
-            samples={graph.samples}
-            marks={graph.marks}
-            navigationMarks={graph.navigationMarks}
-            icons={toolbar.kind === 'compact' ? icons : {}}
-            layers={visibleLayers}
-            {currentTime}
-            container={playerElement}
-            hoverEnabled={showController}
-            seekable={!live}
-            preview={seekPreview}
-            interaction={graphInteraction}
-            on:seek={(event) => goto(event.detail)}
-            on:preview={({ detail }) => {
-              // The graph clears only a preview it reported itself.
-              if (detail.kind === 'at')
-                pointer = { kind: 'on-track', position: detail.position, x: detail.x, y: detail.y, owner: 'graph' };
-              else if (pointer.kind === 'on-track' && pointer.owner === 'graph')
-                pointer = { kind: 'outside' };
-            }}
-            on:choose={({ detail }) => {
-              if (detail.kind === 'chosen') {
-                choice = { kind: 'chosen', timestamp: timeline.start + detail.time };
-                pointer = { kind: 'outside' };
-              } else choice = { kind: 'none' };
-            }}
-          />
-        {/if}
-        {#each markerSetting.kind === 'on' ? [] : customEvents as event}
-          <div
-            title={event.name}
-            style="width: 10px;height: 5px;position: absolute;top:
-            2px;transform: translate(-50%, -50%);background: {event.background};left:
-            {event.position};"
-          />
-        {/each}
-        {#if hasMarkerLayer}
-          <div class="rr-progress__handler-target" style="left: {percentage}" aria-hidden="true" />
-          <TimelineMarkers
-            bind:coversCaptions={captionsCovered}
-            bind:depth={rowsDepth}
-            bind:above={markerAbove}
-            chapterTitles={chapterTitleSettings?.timeline !== false}
-            {currentChapter}
-            markers={displayMarkers}
-            positionOf={markerPosition}
-            timeOf={markerTime}
-            creatable={canCreateSelection && !live}
-            adjustable={adjustPermissions}
-            active={activeTimelineMarker}
-            {selectionColor}
-            defaultColor={timelineMarkerColor}
-            hoverTime={pointerTime}
-            on:select={({ detail }) => selectTimelineMarker(detail)}
-            removable={removePermissions}
-            renamable={renamePermissions}
-            on:change={({ detail }) => changeTimelineMarker(detail.marker, detail.change)}
-            on:create={({ detail }) => createSelection(detail)}
-            on:remove={({ detail }) => removeItem(detail)}
-            on:seek={({ detail }) => seekTo(detail / 100)}
-            on:focus-timeline={() => progressSlider.focus()}
-          />
-        {/if}
-        <div class="rr-progress__handler" class:rr-progress__handler--markers={hasMarkerLayer} style="left: {percentage}" />
-      </div>
-      {#if toolbar.kind === 'classic'}
-        <span class="rr-timeline__time">{formatTime(duration)}</span>
-      {/if}
-    </div>
+  <div class="rr-controller" class:rr-controller--toolbar={toolbar.kind === 'compact'} bind:this={controls} use:observeElementSize={(element) => (heightOfControls = element.clientHeight)} style:--rr-marker-depth={hasMarkerLayer ? `${markerDepth}px` : undefined} style:--rr-marker-rows-depth={hasMarkerLayer ? `${rowsDepth}px` : undefined} style:--rr-marker-above={hasMarkerLayer ? `${markerAbove}px` : undefined}>
+    <div class="rr-controller__actions">
     {#if toolbar.kind === 'compact'}
       <PlayerToolbar
         recordingStartTime={toolbar.recordingStartTime}
@@ -1794,7 +1767,7 @@
       />
     {:else}
     <div class="rr-controller__btns">
-      <button on:click={toggle}>
+      <button type="button" data-rr-play aria-label={playingInUI ? 'Pause' : 'Play'} on:click={toggle}>
         {#if playingInUI}
           <svg
             class="icon"
@@ -1860,6 +1833,7 @@
       {#each speedOption as s}
         <button
           class:active={s === speed}
+          aria-pressed={s === speed}
           on:click={() => setSpeed(s)}
         >
           {s}x
@@ -1878,11 +1852,10 @@
         </button>
       {/if}
       <Switch
-        id="skip"
         bind:checked={skipInactive}
         label="skip inactive"
       />
-      <button on:click={() => dispatch('fullscreen')}>
+      <button type="button" aria-label={fullscreen ? 'Exit fullscreen' : 'Fullscreen'} on:click={() => dispatch('fullscreen')}>
         <svg
           class="icon"
           viewBox="0 0 1024 1024"
@@ -1909,5 +1882,172 @@
       </button>
     </div>
     {/if}
+    {#if graph.kind === 'visible'}
+      <button class="rr-graph-toggle" type="button" bind:this={graphToggle}
+        aria-pressed={graphVisibility === 'shown'} on:click={toggleGraph}>Activity graph</button>
+    {/if}
+    {#if timeline.hasCaptions || displayMarkers.length || idleRanges.length || activityPanel || canCreateSelection}
+      <ControlPopover label="Replay details" icon="details" container={playerElement}
+        bind:active={detailsPanel} hoverToOpen={false}>
+        <span slot="trigger">Details</span>
+        {#if detailsPanel.kind === 'pinned'}
+          <ReplayDetails captions={detailsCaptions} markers={detailsMarkers}
+            activity={detailsActivity} idle={idleRanges}
+            bind:highContrastCaptions {duration} position={playhead} canSeek={!live}
+            creatable={canCreateSelection && !live} {selectionStart}
+            adjustable={adjustPermissions} removable={removePermissions} renamable={renamePermissions}
+            on:seek={({ detail }) => goto(detail, false)}
+            on:select={({ detail }) => selectTimelineMarker(detail)}
+            on:point={() => createSelection({ timeOffset: playhead() })}
+            on:start={markStart} on:end={markEnd} on:clear={() => (selectionStartAt = undefined)}
+            on:adjust={({ detail: { marker, timeOffset, endOffset } }) =>
+              changeTimelineMarker(marker, { type: 'adjust', id: marker.id, timeOffset, endOffset })}
+            on:rename={({ detail: { marker, text } }) =>
+              changeTimelineMarker(marker, { type: 'rename', id: marker.id, text })}
+            on:remove={({ detail }) => removeItem(detail)}
+            on:pause-playback={() => replayer.pause()} />
+        {/if}
+      </ControlPopover>
+    {/if}
+    </div>
+    <div
+      class="rr-timeline"
+      class:rr-timeline--toolbar={toolbar.kind === 'compact'}
+      class:rr-timeline--markers={displayMarkers.some((marker) => shapeOf(marker) !== 'chapter') || canCreateSelection}
+      class:rr-timeline--raised={hasMarkerLayer && markerAbove > 0}
+    >
+      {#if toolbar.kind === 'classic'}
+        <span class="rr-timeline__time">{formatTime(currentTime)}</span>
+      {/if}
+      <div
+        class="rr-progress"
+        bind:this={progress}
+        on:click={handleProgressClick}
+        on:keydown={handleProgressKeydown}
+        class:rr-progress--preview={seekPreview}
+        use:listenForPreview={tracksPointer}
+      >
+        <div
+          class="rr-progress__slider"
+          bind:this={progressSlider}
+          role="slider"
+          tabindex="0"
+          aria-label="Playback position"
+          aria-keyshortcuts={canCreateSelection && !live ? 'M' : undefined}
+          aria-valuemin="0"
+          aria-valuemax={Math.floor(duration / 1000) * 1000}
+          aria-valuenow={accessibleTime}
+          aria-valuetext={`${formatTime(accessibleTime)} of ${formatTime(duration)}`}
+          on:keydown={handleProgressKeydown}
+        />
+        <div
+          class="rr-progress__step"
+          style="width: {percentage}"
+        />
+        {#if seekPreview && !previewDismissed && preview.kind === 'pointer'}
+          <SeekPreview
+            time={scale.positionToTime(preview.position)}
+            position={preview.position}
+            showTime={seekPreviewMode === 'line-and-time'}
+            title={titleAt(scale.positionToTime(preview.position), shownChapters)}
+          />
+        {/if}
+        {#if compressing}
+          {#each scale.spans.filter((span) => span.idle) as span}
+            <div
+              title="inactive period"
+              class="rr-inactive-period"
+              style:left={`${span.left * 100}%`}
+              style:width={`${(span.right - span.left) * 100}%`}
+              style:color={toolbar.kind === 'compact' ? undefined : inactiveColor}
+            />
+          {/each}
+        {:else}
+          {#each inactivePeriods as period}
+            <div
+              title="inactive period"
+              style="width: {period.width};height: 4px;position: absolute;background: {inactiveColor};left:
+              {period.left};"
+            />
+          {/each}
+        {/if}
+        {#if graph.kind === 'visible'}
+          <TimelineActivity
+            {scale}
+            samples={graph.samples}
+            marks={graph.marks}
+            navigationMarks={graph.navigationMarks}
+            icons={toolbar.kind === 'compact' ? icons : {}}
+            layers={visibleLayers}
+            {currentTime}
+            container={playerElement}
+            hoverEnabled={showController}
+            visibility={graphVisibility}
+            on:dismiss={({ detail }) => {
+              if (graphVisibility === 'shown') graphVisibility = 'hidden';
+              if (detail) graphToggle?.focus();
+            }}
+            seekable={!live}
+            preview={seekPreview}
+            interaction={graphInteraction}
+            on:seek={(event) => goto(event.detail)}
+            on:preview={({ detail }) => {
+              // The graph clears only a preview it reported itself.
+              if (detail.kind === 'at')
+                pointer = { kind: 'on-track', position: detail.position, x: detail.x, y: detail.y, owner: 'graph' };
+              else if (pointer.kind === 'on-track' && pointer.owner === 'graph') {
+                pointer = { kind: 'outside' };
+                previewDismissed = false;
+              }
+            }}
+            on:choose={({ detail }) => {
+              if (detail.kind === 'chosen') {
+                choice = { kind: 'chosen', timestamp: timeline.start + detail.time };
+                pointer = { kind: 'outside' };
+              } else choice = { kind: 'none' };
+            }}
+          />
+        {/if}
+        {#each markerSetting.kind === 'on' ? [] : customEvents as event}
+          <div
+            title={event.name}
+            style="width: 10px;height: 5px;position: absolute;top:
+            2px;transform: translate(-50%, -50%);background: {event.background};left:
+            {event.position};"
+          />
+        {/each}
+        {#if hasMarkerLayer}
+          <div class="rr-progress__handler-target" style="left: {percentage}" aria-hidden="true" />
+          <TimelineMarkers
+            bind:coversCaptions={captionsCovered}
+            bind:depth={rowsDepth}
+            bind:above={markerAbove}
+            chapterTitles={chapterTitleSettings?.timeline !== false}
+            {currentChapter}
+            markers={displayMarkers}
+            positionOf={markerPosition}
+            timeOf={markerTime}
+            creatable={canCreateSelection && !live}
+            adjustable={adjustPermissions}
+            active={activeTimelineMarker}
+            {selectionColor}
+            defaultColor={timelineMarkerColor}
+            hoverTime={pointerTime}
+            on:select={({ detail }) => selectTimelineMarker(detail)}
+            removable={removePermissions}
+            renamable={renamePermissions}
+            on:change={({ detail }) => changeTimelineMarker(detail.marker, detail.change)}
+            on:create={({ detail }) => createSelection(detail)}
+            on:remove={({ detail }) => removeItem(detail)}
+            on:seek={({ detail }) => seekTo(detail / 100)}
+            on:focus-timeline={() => progressSlider.focus()}
+          />
+        {/if}
+        <div class="rr-progress__handler" class:rr-progress__handler--markers={hasMarkerLayer} style="left: {percentage}" />
+      </div>
+      {#if toolbar.kind === 'classic'}
+        <span class="rr-timeline__time">{formatTime(duration)}</span>
+      {/if}
+    </div>
   </div>
 {/if}

@@ -863,7 +863,7 @@ export class Replayer {
       } else {
         // isSync e.g. live replay 'catchup'
         this.getCastFn(event, true)();
-        if (this.isUserInteraction(event) && this.gap.kind !== 'deferred') {
+        if (this.preventsInactivitySkip(event) && this.gap.kind !== 'deferred') {
           const { gap } = this;
           // A late interaction can change the start of the gap, including at the first
           // event's timestamp.
@@ -884,7 +884,7 @@ export class Replayer {
         doAction: this.getCastFn(event, false),
         delay: event.delay!,
       });
-      if (this.config.skipInactive && this.isUserInteraction(event)) {
+      if (this.config.skipInactive && this.preventsInactivitySkip(event)) {
         this.checkSkipping();
       }
     }
@@ -922,11 +922,17 @@ export class Replayer {
   };
 
   public enableInteract() {
+    this.iframe.inert = false;
+    this.iframe.removeAttribute('aria-hidden');
+    this.iframe.removeAttribute('tabindex');
     this.iframe.setAttribute('scrolling', 'auto');
     this.iframe.style.pointerEvents = 'auto';
   }
 
   public disableInteract() {
+    this.iframe.inert = true;
+    this.iframe.setAttribute('aria-hidden', 'true');
+    this.iframe.tabIndex = -1;
     this.iframe.setAttribute('scrolling', 'no');
     this.iframe.style.pointerEvents = 'none';
   }
@@ -969,6 +975,7 @@ export class Replayer {
       });
       this.UNSAFE_replayCanvas = false;
     }
+    this.iframe.title = 'Recorded session';
     // hide iframe before first meta event
     this.iframe.style.display = 'none';
     this.disableInteract();
@@ -1036,14 +1043,14 @@ export class Replayer {
     ) {
       if (this.isStallMarker(all[i])) break;
       const time = getEarliestTimestamp(all[i]);
-      if (this.isUserInteraction(all[i]) && time < baselineTime) {
+      if (this.preventsInactivitySkip(all[i]) && time < baselineTime) {
         gap = afterInteraction(gap, all[i]);
       }
     }
     for (let i = applied - 1; i >= 0; i--) {
       if (gap.kind === 'after-interaction' && all[i].timestamp <= gap.start)
         break;
-      if (this.isUserInteraction(all[i])) gap = afterInteraction(gap, all[i]);
+      if (this.preventsInactivitySkip(all[i])) gap = afterInteraction(gap, all[i]);
     }
     this.gap = gap;
   }
@@ -1110,7 +1117,7 @@ export class Replayer {
       }
       if (
         !isSync &&
-        this.isUserInteraction(event) &&
+        this.preventsInactivitySkip(event) &&
         this.gap.kind !== 'deferred'
       ) {
         const before = this.gap;
@@ -1166,7 +1173,7 @@ export class Replayer {
       )
         break;
       if (next.kind === 'found' && this.isStallMarker(events[i])) break;
-      if (!this.isUserInteraction(events[i])) continue;
+      if (!this.preventsInactivitySkip(events[i])) continue;
       const time = getEarliestTimestamp(events[i]);
       if (
         (time > gap.start || (includeStart && time === gap.start)) &&
@@ -3008,7 +3015,8 @@ export class Replayer {
     }
   }
 
-  private isUserInteraction(event: eventWithTime): boolean {
+  private preventsInactivitySkip(event: eventWithTime): boolean {
+    if (event.type === EventType.Annotation) return event.data?.type === 'caption';
     if (event.type !== EventType.IncrementalSnapshot) {
       return false;
     }

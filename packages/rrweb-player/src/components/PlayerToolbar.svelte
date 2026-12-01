@@ -198,6 +198,7 @@
     <button
       type="button"
       class="rr-toolbar__control"
+      data-rr-play
       aria-label={playing ? 'Pause' : 'Play'}
       title={playing ? 'Pause' : 'Play'}
       on:click={() => dispatch('toggle')}
@@ -382,7 +383,7 @@
               class:end={trueSizeAt > 0.85}
               style:--rr-mark-at={trueSizeAt}
               aria-pressed={atTrueSize}
-              aria-label="Show the replay at its recorded size"
+              aria-label="True size, show the replay at its recorded size"
               on:click={() => choose({ kind: 'true-size' })}>True size</button
             >
           {/if}
@@ -397,7 +398,7 @@
         /></label
       >
       <p class="rr-control-hint">
-        Drag the replay to move around. Escape returns to Fit.
+        Use the direction buttons on the replay, its arrow keys, or drag. Escape returns to Fit.
       </p>
     </ControlPopover>
   {/if}
@@ -891,6 +892,8 @@
     .rr-toolbar {
       gap: 0;
       padding-inline: 8px;
+      flex-wrap: wrap;
+      overflow: visible;
     }
   }
 </style>

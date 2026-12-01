@@ -31,6 +31,20 @@
   /** The player area that shows the graph while hovered below the graph's top. */
   export let container: HTMLElement;
   export let hoverEnabled = true;
+  export let visibility: 'auto' | 'shown' | 'hidden' = 'auto';
+  let dismissed = false;
+  function escape(event: KeyboardEvent) {
+    if (event.key !== 'Escape' || event.defaultPrevented || visibility === 'hidden') return;
+    const active = (graph.getRootNode() as Document | ShadowRoot).activeElement;
+    const focused = active === graph;
+    if (!focused && active?.closest('[role="dialog"]')) return;
+    if (!focused && visibility === 'auto' && (hover.kind !== 'watching' || !hover.below)) return;
+    dismissed = true;
+    dispatch('preview', { kind: 'cleared' });
+    dispatch('choose', { kind: 'cleared', reason: 'escape' });
+    dispatch('dismiss', focused);
+    event.preventDefault();
+  }
   let graph: HTMLButtonElement;
   // Compare against the graph's current top edge because a resize can move it under a
   // stationary pointer.
@@ -50,11 +64,13 @@
     if (hover.kind !== 'watching') return;
     hover.pointer = event.pointerType === 'touch' ? { kind: 'away' } : { kind: 'at', y: event.clientY };
     hover.below = belowTop(hover.pointer);
+    if (!hover.below) dismissed = false;
   }
   const leaveHover = () => {
     if (hover.kind !== 'watching') return;
     hover.pointer = { kind: 'away' };
     hover.below = false;
+    dismissed = false;
   };
   const relayout = () => {
     if (hover.kind === 'watching') hover.below = belowTop(hover.pointer);
@@ -63,6 +79,7 @@
     if (hover.kind !== 'watching') return;
     hover.target.removeEventListener('pointermove', trackHover);
     hover.target.removeEventListener('pointerleave', leaveHover);
+    hover.target.ownerDocument.removeEventListener('keydown', escape);
     if (hover.resize !== 'unsupported') hover.resize.disconnect();
     hover = { kind: 'inactive' };
   }
@@ -72,6 +89,7 @@
     if (!enabled) return;
     target.addEventListener('pointermove', trackHover);
     target.addEventListener('pointerleave', leaveHover);
+    target.ownerDocument.addEventListener('keydown', escape);
     let resize: 'unsupported' | ResizeObserver = 'unsupported';
     if (typeof ResizeObserver !== 'undefined') {
       resize = new ResizeObserver(relayout);
@@ -97,6 +115,7 @@
   }
   const dispatch = createEventDispatcher<{
     seek: number;
+    dismiss: boolean;
     preview: { kind: 'at'; position: number; x: number; y: number } | { kind: 'cleared' };
     choose:
       | { kind: 'chosen'; time: number }
@@ -127,6 +146,10 @@
   }
   $: bands = paths(samples,layers);
   function key(event: KeyboardEvent) {
+    if (event.key === 'Escape') {
+      escape(event);
+      return;
+    }
     if (!seekable || event.defaultPrevented || event.isComposing || event.altKey || event.ctrlKey || event.metaKey) return;
     const from = interaction.kind === 'keyboard' ? interaction.time : currentTime;
     const step = event.shiftKey ? 5000 : 1000;
@@ -136,11 +159,6 @@
       Home: 0,
       End: scale.total,
     }[event.key];
-    if (event.key === 'Escape' && interaction.kind === 'keyboard') {
-      dispatch('choose', { kind: 'cleared', reason: 'escape' });
-      event.stopPropagation();
-      return;
-    }
     if (next === undefined) return;
     event.stopPropagation();
     event.preventDefault();
@@ -160,7 +178,9 @@
     dispatch('seek', time);
   }
 </script>
-<button bind:this={graph} type="button" disabled={!seekable} class="rr-activity" class:shown={hover.kind === 'watching' && hover.below}
+<button bind:this={graph} type="button" disabled={!seekable} class="rr-activity" class:shown={visibility === 'shown' || (visibility === 'auto' && !dismissed && hover.kind === 'watching' && hover.below)}
+  class:suppressed={visibility === 'hidden'} tabindex={visibility === 'hidden' ? -1 : undefined}
+  aria-hidden={visibility === 'hidden' ? 'true' : undefined}
   aria-label={!seekable ? 'Replay activity' : interaction.kind !== 'keyboard' ? 'Seek on activity graph' : `Seek to ${formatTime(interaction.time)} on activity graph`}
   aria-describedby={seekable ? hintId : undefined}
   aria-keyshortcuts={seekable ? 'ArrowLeft ArrowRight Home End Enter' : undefined}
@@ -168,11 +188,11 @@
   on:pointermove={track} on:pointerleave={() => preview && dispatch('preview', { kind: 'cleared' })}>
   <svg aria-hidden="true" viewBox="0 0 1000 110" preserveAspectRatio="none">
     {#each bands as band, i}
-      {#if band.kind === 'drawable'}<path data-layer={ACTIVITY_LAYERS[i]} d={band.path} style:fill="var(--rr-text, #262957)" fill-opacity={[0.17,0.36,0.65][i]} />{/if}
+      {#if band.kind === 'drawable'}<path data-layer={ACTIVITY_LAYERS[i]} d={band.path} style:fill={["#56677d", "#2d4a63", "#15293f"][i]} stroke="#fff" stroke-width="1" vector-effect="non-scaling-stroke" />{/if}
     {/each}
     {#if layers.clicks && !icons.click}
       {#each marks as mark}
-        <line data-layer="clicks" x1={1000*mark.from} x2={1000*mark.to+0.001} y1="106" y2="106" style:stroke="var(--rr-text, #242276)" stroke-width="4" stroke-linecap="round" vector-effect="non-scaling-stroke" />
+        <line data-layer="clicks" x1={1000*mark.from} x2={1000*mark.to+0.001} y1="106" y2="106" style:stroke="#242276" stroke-width="4" stroke-linecap="round" vector-effect="non-scaling-stroke" />
       {/each}
     {/if}
     {#if interaction.kind !== 'none'}
@@ -202,29 +222,25 @@
 <style>
   .rr-activity {position:absolute;bottom:100%;left:0;width:100%;height:clamp(30px,8vh,80px);margin:0;padding:0;border:0;background:transparent;opacity:0;pointer-events:none;transition:opacity .15s;cursor:crosshair;}
   .rr-activity.shown,
-  .rr-activity:focus-visible,
-  :global(.rr-progress:focus-within) .rr-activity {
+  .rr-activity:focus-visible {
     opacity: 1;
   }
   .rr-activity.shown:not(:disabled),
-  .rr-activity:focus-visible:not(:disabled),
-  :global(.rr-progress:focus-within) .rr-activity:not(:disabled) {
+  .rr-activity:focus-visible:not(:disabled) {
     pointer-events: auto;
   }
+  .rr-activity.suppressed { visibility: hidden; }
   /* The decorative fade reaches the player edges; graph coordinates and hit target follow the track. */
   .rr-activity::before {
     content: '';
     position: absolute;
     inset: 0 calc(-1 * var(--rr-timeline-inset, 0px));
-    background: linear-gradient(
-      transparent,
-      color-mix(in srgb, var(--rr-surface, #fff) 92%, transparent)
-    );
+    background: #fff;
     pointer-events: none;
   }
   .rr-activity > svg {position:relative;display:block;width:100%;height:100%;}
   /* Align the icons with the click lane at SVG coordinate 106. */
-  .rr-activity__icon {position:absolute;bottom:calc(100% * 4 / 110);display:flex;transform:translate(-50%, 50%);pointer-events:none;color:var(--rr-text, #262957);}
+  .rr-activity__icon {position:absolute;bottom:calc(100% * 4 / 110);display:flex;transform:translate(-50%, 50%);pointer-events:none;color:#262957;}
   .rr-activity__dot {display:block;box-sizing:border-box;width:7px;height:7px;border-radius:50%;border:1.5px solid currentColor;background:var(--rr-surface, #fff);}
   @media (prefers-reduced-motion:reduce){.rr-activity{transition:none;}}
 </style>

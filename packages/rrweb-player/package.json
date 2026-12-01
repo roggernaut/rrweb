@@ -30,7 +30,7 @@
     "dev": "vite build --watch",
     "build": "vite build",
     "test": "yarn test:types && vitest run",
-    "test:browser": "yarn build && node test/timeline-markers.browser.mjs",
+    "test:browser": "yarn build && node test/timeline-markers.browser.mjs && node test/accessibility.browser.mjs",
     "test:types": "node test/public-types.mjs",
     "prepublishOnly": "yarn build",
     "start": "vite",

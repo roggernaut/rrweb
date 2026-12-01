@@ -355,7 +355,6 @@ the mark out.
 to start a replay at its recorded size.
 `controls: { zoom: false }` leaves that panel out, and `icons.zoom` replaces its icon.
 
-
 ## Captions and timeline markers
 
 Use `record.addAnnotation()` to add captions and timeline markers. Captions are
@@ -376,9 +375,19 @@ Captions persist until replaced or cleared with `''` or `false`.
 sets annotation marker colors independently of custom event `tags`. Text is
 plain text; HTML is not interpreted.
 
-When `captionStyle` sets a valid value, a bottom caption that a timeline marker
-panel covers moves to the top once and stays there until the next caption
-starts. Captions placed at the top or middle do not move.
+### Read a replay without watching the viewport
+
+Open **Details** to read timestamped captions, markers, and available
+activity. Select a timestamp to seek there. **Read aloud** uses browser speech
+synthesis when available. You can pause or stop reading from the same panel.
+
+When an embed lets you create selections, **Add point** marks the playhead.
+Use **Set start**, seek to the other end, and choose **Set end** to mark a
+range. You can edit its start and end times in the marker list if the embed
+allows edits.
+
+Use `record.addAnnotation()` to describe significant actions and their outcomes
+in the recording. The transcript uses the captions you supply.
 
 When `captionStyle` sets a valid value, a bottom caption that a timeline marker
 panel covers moves to the top once and stays there until the next caption

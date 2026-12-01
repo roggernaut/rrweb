@@ -25,6 +25,7 @@
   export let icons: PlayerIcons = {};
   export let label: string;
   export let icon: Panel;
+  export let hoverToOpen = true;
   /** Accessible name for a trigger whose panel has a different heading. */
   export let triggerLabel: string | undefined = undefined;
   $: accessibleName = triggerLabel ?? label;
@@ -52,7 +53,7 @@
     return (trigger?.getRootNode() as Document | ShadowRoot | undefined)?.activeElement;
   }
   function openOnHover(event: PointerEvent) {
-    if (event.pointerType !== 'mouse' || active.kind === 'pinned') return;
+    if (!hoverToOpen || event.pointerType !== 'mouse' || active.kind === 'pinned') return;
     openAs('hover');
   }
   // Use pointer coordinates to recognise a crossing between the trigger and panel.
@@ -93,7 +94,7 @@
   function position() {
     if (!container || !trigger) return;
     const anchor = anchorPosition(container, trigger);
-    width = Math.max(0, Math.min(256, container.clientWidth - 32));
+    width = Math.max(0, Math.min(icon === 'details' ? 480 : 256, container.clientWidth - 32));
     const center = anchor.center;
     left = Math.max(
       16,
@@ -173,7 +174,7 @@
   on:click={click}
   on:focusout={closeOnBlur}
 >
-  {#if $$slots.trigger || icon === 'chapters'}<slot name="trigger" />{:else}<ControlIcon {icons} name={icon} />{/if}
+  {#if $$slots.trigger || icon === 'chapters' || icon === 'details'}<slot name="trigger" />{:else}<ControlIcon {icons} name={icon} />{/if}
 </button>
 {#if open}
   <div
@@ -185,6 +186,7 @@
     aria-label={label}
   data-rr-panel={icon}
     tabindex="-1"
+    class:rr-replay-details-panel={icon === 'details'}
     style:left={`${left}px`}
     style:bottom={`${bottom}px`}
     style:width={`${width}px`}

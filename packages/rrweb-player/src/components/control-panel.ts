@@ -4,7 +4,8 @@ export type Panel =
   | 'settings'
   | 'activityGraph'
   | 'download'
-  | 'chapters';
+  | 'chapters'
+  | 'details';
 
 /**
  * The toolbar's open panel. A panel the pointer opened closes when the

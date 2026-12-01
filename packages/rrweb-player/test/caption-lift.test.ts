@@ -41,6 +41,7 @@ import puppeteer from 'puppeteer';
 const [dist, events] = [process.argv[1], JSON.parse(process.argv[2])];
 const browser = await puppeteer.launch({
   headless: 'new',
+  pipe: true,
   executablePath: process.env.PUPPETEER_EXECUTABLE_PATH,
 });
 try {

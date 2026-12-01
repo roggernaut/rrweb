@@ -186,3 +186,13 @@
   transform: translate(-50%, -50%) scale(var(--rr-cursor-scale, 1));
   transition: transform 0.06s linear;
 }
+
+
+@media (prefers-reduced-motion: reduce) {
+  .replayer-mouse__ripple {
+    animation: none;
+    opacity: 1;
+    transform: scale(0.55);
+    --rr-ripple-scale: 0.55;
+  }
+}

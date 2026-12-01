@@ -34,6 +34,17 @@ export function playbackOf(replayer: Replayer): Playback {
   return replayer.isPlaying() ? 'playing' : 'paused';
 }
 
+export function observeElementSize(
+  node: HTMLElement,
+  measure: (node: HTMLElement) => void,
+) {
+  measure(node);
+  if (typeof ResizeObserver === 'undefined') return;
+  const observer = new ResizeObserver(() => measure(node));
+  observer.observe(node);
+  return { destroy: () => observer.disconnect() };
+}
+
 export function inlineCss(cssObj: Record<string, string>): string {
   let style = '';
   Object.keys(cssObj).forEach((key) => {

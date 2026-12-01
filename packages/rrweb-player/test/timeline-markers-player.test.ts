@@ -4053,7 +4053,7 @@ describe('renaming markers', () => {
       },
     });
     target
-      .querySelector('[aria-label^="Timeline markers"], [aria-haspopup="dialog"]')!
+      .querySelector('.rr-custom-event[aria-haspopup="dialog"]')!
       .dispatchEvent(new MouseEvent('mouseenter'));
     await tick();
     const edit = (text: string) =>

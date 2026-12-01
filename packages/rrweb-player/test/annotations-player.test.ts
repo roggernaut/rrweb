@@ -232,7 +232,7 @@ describe('player customization', () => {
       { fromMs: 2000, toMs: 4000, source: 'button' },
       { fromMs: 4000, toMs: 7000, source: 'api' },
     ]);
-    expect(root.tabIndex).toBe(0);
+    expect(root.tabIndex).toBe(-1);
     unsubscribe();
     player.jump('forward');
     expect(player.getReplayer().getCurrentTime()).toBe(10000);
@@ -1126,7 +1126,7 @@ describe('player transport', () => {
     button()!.focus();
     button()!.click();
     await tick();
-    expect(document.activeElement).toBe(target.querySelector('.rr-player'));
+    expect(document.activeElement?.getAttribute('aria-label')).toBe('Pause');
     player.pause();
     await tick();
     expect(button()).not.toBeNull();
@@ -1142,6 +1142,7 @@ describe('player transport', () => {
     player.$set({ showPlayOverlay: true });
     await tick();
     expect(button()).toBeNull();
+    expect(target.querySelector('.rr-player__play-overlay [aria-label="Pause"]')).not.toBeNull();
   });
 
   it('offers click-to-play without the controller', async () => {
@@ -3286,7 +3287,7 @@ describe('player annotations', () => {
         (event) => event.type !== EventType.Annotation,
       ),
     });
-    expect(target.querySelector('button[aria-pressed]')).toBeNull();
+    expect(target.querySelector('[aria-label="CC captions"]')).toBeNull();
   });
 
   it('closes the preview with Escape even when the marker is not focused', async () => {
@@ -3344,7 +3345,7 @@ describe('player annotations', () => {
       ],
     });
     expect(target.querySelectorAll('.rr-custom-event')).toHaveLength(1);
-    expect(target.querySelector('button[aria-pressed]')).toBeNull();
+    expect(target.querySelector('[aria-label="CC captions"]')).toBeNull();
   });
 
   it('colors annotation markers separately from custom event tags', async () => {
