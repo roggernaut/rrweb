@@ -589,6 +589,7 @@ it('shows the seek preview exactly while a click on the track seeks', async () =
     return { previewed, seeked: replayer.getCurrentTime() > 0 };
   };
 
+  // Not skipping: the line shows and the click seeks.
   expect(await previewThenClick()).toEqual({ previewed: true, seeked: true });
 
   // Skipping leaves the track live: the line shows and the click seeks.

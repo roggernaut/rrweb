@@ -44,12 +44,17 @@ window.player = new Player({target:document.querySelector('#player'),props:{even
  onRemove({ id }){ removals.push(id); items = items.filter((item) => item.id !== id); player.setTimelineMarkers(items); },
  onMarkerChange(change){
   changes.push(change);
-  items = change.type === 'create'
-   ? [...items, { id: (change.endOffset === undefined ? 'p' : 'r') + changes.length, timeOffset: change.timeOffset, endOffset: change.endOffset, text: change.endOffset === undefined ? 'Point' : 'Range' }]
-   : items.map((item) => item.id === change.id ? { ...item, timeOffset: change.timeOffset, endOffset: change.endOffset } : item);
+  items = items.map((item) => item.id === change.id ? { ...item, timeOffset: change.timeOffset, endOffset: change.endOffset } : item);
   player.setTimelineMarkers(items);
  },
-}}}}});
+},
+selection:{ onCreate(selection){
+  // Logged with the changes, so the steps read in order.
+  changes.push({ type: 'create', ...selection });
+  items = [...items, { id: (selection.endOffset === undefined ? 'p' : 'r') + changes.length, timeOffset: selection.timeOffset, endOffset: selection.endOffset, text: selection.endOffset === undefined ? 'Point' : 'Range' }];
+  player.setTimelineMarkers(items);
+} },
+}}}});
 window.setItems = (next) => { items = next; player.setTimelineMarkers(items); };
 window.getItems = () => items;
 player.goto(0,false);

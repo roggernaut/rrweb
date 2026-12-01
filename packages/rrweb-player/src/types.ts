@@ -16,6 +16,7 @@ export type {
   TimelineMarkerRemoval,
   TimelineMarkerSelection,
   TimelineMarkerChange,
+  TimelineSelection,
 } from './features';
 export type CaptionPosition =
   | 'top-left'
@@ -179,6 +180,13 @@ export type RRwebPlayerExpose = {
   setZoom: (scale: number) => void;
   /** Return to the fitted replay. */
   fit: () => void;
+  /**
+   * Show the replay at the size it was recorded, as the True size label in
+   * the Zoom panel does. The zoom then follows the player's size until
+   * `setZoom()`, `fit()` or the viewer chooses another zoom. Does nothing
+   * unless `features.zoom` is set.
+   */
+  trueSize: () => void;
   /** Jump back or forward by `features.jump.seconds` (default 10). */
   jump: (direction: 'back' | 'forward') => void;
   /** Replace all external markers. Pass [] to remove them. Invalid input throws atomically. */

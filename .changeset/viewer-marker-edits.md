@@ -2,4 +2,4 @@
 "rrweb-player": minor
 ---
 
-Use `onMarkerChange` and `onRemove` to handle viewer-created markers, range edits and marker removal.
+Use `features.timeline.selection` to let viewers select points and sections, and `onMarkerChange` and `onRemove` to let them adjust, rename and remove markers, which can opt out one by one with `movable`, `renamable` and `removable`.

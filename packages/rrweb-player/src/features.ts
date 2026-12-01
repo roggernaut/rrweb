@@ -1,3 +1,5 @@
+import type { ActivityOverview } from './activity-overview';
+
 /** Activity graph layers: three stacked bands, and a lane of dots for clicks
  * and for page loads at a new URL. Marks close together share one dot. */
 export type ActivityLayer =
@@ -63,7 +65,13 @@ export type PlayerFeatures = {
      * offers all of them. With the toolbar, a panel lets the viewer show or
      * hide each one.
      */
-    activityGraph?: boolean | { layers?: ActivityLayer[] };
+    activityGraph?:
+      | boolean
+      | {
+          layers?: ActivityLayer[];
+          /** Full-recording activity for hosts that load replay events progressively. */
+          overview?: ActivityOverview;
+        };
     /**
      * Markers on the timeline. Recorded `timelineMarker` annotations always
      * show; `items` adds the host's own, which never change the recording.
@@ -87,8 +95,10 @@ export type PlayerFeatures = {
        */
       onSelect?: (selection: TimelineMarkerSelection) => void;
       /**
-       * Receives point creation, range selection and range edits. Apply accepted changes
-       * with setTimelineMarkers(). Double-click or press M to add a point.
+       * Off unless set. Lets viewers move and resize the host's range
+       * markers and rename the host's markers. A marker opts out with
+       * `movable: false` or `renamable: false`. The player only reports the
+       * change: apply it with `setTimelineMarkers()`.
        */
       onMarkerChange?: (change: TimelineMarkerChange) => void;
       /**
@@ -99,8 +109,9 @@ export type PlayerFeatures = {
       /**
        * Off unless set. Lets viewers remove the host's own markers: the
        * Delete or Backspace key on a focused marker, or its Remove button in
-       * the marker panel. Recorded markers stay. The player only reports the
-       * removal: drop the marker with `setTimelineMarkers()`.
+       * the marker panel. A marker opts out with `removable: false`, and
+       * recorded markers stay. The player only reports the removal: drop the
+       * marker with `setTimelineMarkers()`.
        */
       onRemove?: (removal: TimelineMarkerRemoval) => void;
       /**
@@ -111,6 +122,16 @@ export type PlayerFeatures = {
        * way.
        */
       chapterTitles?: { toolbar?: boolean; timeline?: boolean };
+    };
+    /** Host-owned points and ranges in the selection lane. */
+    selection?: {
+      items?: readonly Omit<TimelineMarker, 'kind'>[];
+      label?: string;
+      color?: string;
+      /** Enables M, double-click and drag to create a selection. */
+      onCreate?: (selection: TimelineSelection) => void;
+      onChange?: (change: TimelineMarkerChange) => void;
+      onRemove?: (removal: TimelineMarkerRemoval) => void;
     };
   };
 };
@@ -139,6 +160,19 @@ export type TimelineMarker = {
    * moving or resizing it. They can still select it. Defaults to `true`.
    */
   movable?: boolean;
+  /** With `onRemove` set: `false` keeps viewers from removing it. Defaults to `true`. */
+  removable?: boolean;
+  /** With `onMarkerChange` set: `false` keeps viewers from renaming it. Defaults to `true`. */
+  renamable?: boolean;
+};
+
+/**
+ * A point or section a viewer selected: a point has no `endOffset`. Times
+ * are whole milliseconds from recording start, within the recording.
+ */
+export type TimelineSelection = {
+  readonly timeOffset: number;
+  readonly endOffset?: number;
 };
 
 /** Delivered synchronously before default seeking; cancel to implement your own action. */
@@ -149,21 +183,22 @@ export type TimelineMarkerSelection = Readonly<TimelineMarker> & {
 };
 
 /**
- * A marker the viewer added (`create`): a point, or a section when it has an
- * `endOffset`. Or new ends for a host range marker they dragged (`adjust`).
- * Times are whole milliseconds from recording start, within the recording.
+ * New ends for a host range marker a viewer dragged (`adjust`), in whole
+ * milliseconds from recording start, or new text for a host marker they
+ * edited in its panel (`rename`).
  */
 export type TimelineMarkerChange =
-  | {
-      readonly type: 'create';
-      readonly timeOffset: number;
-      readonly endOffset?: number;
-    }
   | {
       readonly type: 'adjust';
       readonly id: string;
       readonly timeOffset: number;
       readonly endOffset: number;
+    }
+  | {
+      readonly type: 'rename';
+      readonly id: string;
+      /** Trimmed, never empty, and different from the marker's text. */
+      readonly text: string;
     };
 
 export type TimelineMarkerKind = {
@@ -179,11 +214,12 @@ export type TimelineMarkerKind = {
   display?: 'tick' | 'dot' | 'chapter';
   /**
    * Where its point markers sit: `below` the track (the default), on the
-   * `track`, centered on its line, or `above` it. Markers above the track
-   * share that space with the activity graph and the seek preview, which
-   * cover them while they show.
+   * `track`, centered on its line, `above` it, or in the first row of
+   * range markers below the others (`ranges`). Markers above the track share that
+   * space with the activity graph and the seek preview, which cover them
+   * while they show.
    */
-  placement?: 'below' | 'track' | 'above';
+  placement?: 'below' | 'track' | 'above' | 'ranges';
   /** Starts switched off in the toolbar. Viewers can switch it on. */
   hidden?: boolean;
 };

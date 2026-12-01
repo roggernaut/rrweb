@@ -25,32 +25,38 @@
   import MarkerPanel from './MarkerPanel.svelte';
   import { groupTimelineMarkers, markerKey, stackTicks, stackWidth, ticksShown } from '../timeline-markers';
   import SeekPreview from './SeekPreview.svelte';
-  import { shapeOf } from '../timeline-markers';
+  import { markerLabel, shapeOf } from '../timeline-markers';
   import type { ActiveMarker, DisplayTimelineMarker, TrackWidth } from '../timeline-markers';
-  import type { TimelineMarkerChange } from '../types';
+  import type { TimelineMarkerChange, TimelineSelection } from '../types';
 
   export let markers: readonly DisplayTimelineMarker[];
   /** Where a time offset sits on the timeline, in percent. */
   export let positionOf: (timeOffset: number) => number;
   /** The moment a point on the timeline, in percent, stands for. */
   export let timeOf: (percent: number) => number;
-  /** Whether dragging in the lane selects a range, and host ranges move. */
-  export let selectable = false;
+  /** Whether viewers select points and sections in the lane. */
+  export let creatable = false;
+  /** Whether viewers move and resize host ranges. */
+  export let adjustable: EditPermissions;
+  /** Whether viewers can rename host markers from their panel. */
+  export let renamable: EditPermissions;
   export let active: ActiveMarker;
   export let defaultColor: string;
+  export let selectionColor: string;
   /** How far below the track the range rows reach, in pixels. */
   export let depth = 0;
   /** How much room above the track point markers placed there need, in pixels. */
   export let above = 0;
   export let chapterTitles = true;
   export let currentChapter: { kind: 'between-chapters' } | { kind: 'in-chapter'; key: string } = { kind: 'between-chapters' };
-  export let removable = false;
+  export let removable: EditPermissions;
   export let hoverTime: { kind: 'away' } | { kind: 'over-track'; time: number } = { kind: 'away' };
 
   const dispatch = createEventDispatcher<{
     select: DisplayTimelineMarker;
     seek: number;
-    change: TimelineMarkerChange;
+    change: { marker: DisplayTimelineMarker; change: TimelineMarkerChange };
+    create: TimelineSelection;
     remove: DisplayTimelineMarker;
     'focus-timeline': void;
   }>();
@@ -63,7 +69,7 @@
   $: chapters = markers.filter((marker) => shapeOf(marker) === 'chapter');
   $: ranges = markers.filter((marker) => shapeOf(marker) === 'range');
   $: spans = [...ranges, ...chapters];
-  const PLACEMENTS = ['below', 'track', 'above'] as const;
+  const PLACEMENTS = ['below', 'track', 'above', 'ranges'] as const;
   type Placement = (typeof PLACEMENTS)[number];
   const placementOf = (marker: DisplayTimelineMarker): Placement => marker.placement ?? 'below';
   $: groups = PLACEMENTS.flatMap((placement) =>
@@ -79,10 +85,29 @@
   const MIN_TITLE_PX = 48;
   $: titlesHeight = chapterTitles && chapters.length > 0 ? TITLES_PX : 0;
   $: above = titlesHeight + (groups.some((group) => placementOf(group.markers[0]) === 'above') ? 20 : 0);
-  // Hide titles until the track is measured and each title fits its chapter.
-  const titleFits = (chapter: DisplayTimelineMarker, at: TrackWidth) =>
-    at.kind === 'measured' &&
-    ((within(positionOf(chapter.endOffset ?? chapter.timeOffset)) - within(positionOf(chapter.timeOffset))) * at.pixels) / 100 >= MIN_TITLE_PX;
+  // A chapter's own stretch runs to its end, or to where a later chapter
+  // starts inside it, which then takes over the title and the highlight.
+  type Stretch = { start: number; end: number };
+  function stretchesOf(list: readonly DisplayTimelineMarker[], place: typeof positionOf) {
+    const sorted = [...list].sort((a, b) => a.timeOffset - b.timeOffset);
+    return new Map(sorted.map((chapter, index): [DisplayTimelineMarker, Stretch] => {
+      const next = sorted[index + 1];
+      const end = Math.min(chapter.endOffset!, next ? Math.max(chapter.timeOffset, next.timeOffset) : Infinity);
+      return [chapter, { start: within(place(chapter.timeOffset)), end: within(place(end)) }];
+    }));
+  }
+  $: stretches = stretchesOf(chapters, positionOf);
+  // The chapter the pointer is over: the latest to start, as in the toolbar.
+  $: hoveredChapter = hoverTime.kind === 'over-track' ? chapterOver(hoverTime.time, chapters) : undefined;
+  function chapterOver(time: number, list: readonly DisplayTimelineMarker[]) {
+    let found: DisplayTimelineMarker | undefined;
+    for (const chapter of list)
+      if (chapter.timeOffset <= time && time < chapter.endOffset! && (!found || chapter.timeOffset >= found.timeOffset)) found = chapter;
+    return found;
+  }
+  // Hide titles until the track is measured and each title fits its stretch.
+  const titleFits = (stretch: Stretch | undefined, at: TrackWidth) =>
+    !!stretch && at.kind === 'measured' && ((stretch.end - stretch.start) * at.pixels) / 100 >= MIN_TITLE_PX;
   // Cap a stack's hit area at its neighbours once the track has a measured width.
   const preferredWidth = (list: readonly DisplayTimelineMarker[], id: ActiveMarker) => {
     const shown = ticksShown(list.length);
@@ -96,62 +121,83 @@
     )));
   $: hitWidths = hitWidthsOf(groups, track, active);
   const MIN_BAR_PX = 8;
-  // Without a layout, bars have no minimum width.
-  const drawnEnd = (start: number, end: number, at: TrackWidth) =>
-    Math.max(end, start + (at.kind === 'measured' ? (MIN_BAR_PX / at.pixels) * 100 : 0));
-  // Rows depend on the mapping as much as on the ranges and the width.
-  function rowsOf(list: readonly DisplayTimelineMarker[], at: TrackWidth, place: typeof positionOf) {
-    const ends: number[] = [];
+  // A stretch of a row, in percent of the timeline.
+  type Slot = { start: number; end: number };
+  // Where a bar is drawn: at least its minimum width, ending inside the
+  // timeline, so one at or past the end still shows there. Without a
+  // layout, bars have no minimum width.
+  function drawnSpan(start: number, end: number, at: TrackWidth): Slot {
+    const drawnEnd = Math.max(end, start + (at.kind === 'measured' ? (MIN_BAR_PX / at.pixels) * 100 : 0));
+    return drawnEnd <= 100 ? { start, end: drawnEnd } : { start: Math.max(0, 100 - (drawnEnd - start)), end: 100 };
+  }
+  const spanOf = (marker: DisplayTimelineMarker, at: TrackWidth, place: typeof positionOf) =>
+    drawnSpan(within(place(marker.timeOffset)), within(place(marker.endOffset ?? marker.timeOffset)), at);
+  // Point markers placed with the ranges hold their slots in the first row,
+  // so a range that would cover one takes a row below. Rows depend on the
+  // mapping as much as on the ranges and the width.
+  function rowsOf(list: readonly DisplayTimelineMarker[], points: readonly Slot[], at: TrackWidth, place: typeof positionOf) {
+    const taken: Slot[][] = [[...points]];
     const rows = new Map<DisplayTimelineMarker, number>();
     for (const marker of [...list].sort((a, b) => a.timeOffset - b.timeOffset)) {
-      const start = within(place(marker.timeOffset));
-      const free = ends.findIndex((end) => end <= start);
-      const row = free === -1 ? ends.length : free;
-      ends[row] = drawnEnd(start, within(place(marker.endOffset!)), at);
+      const slot = spanOf(marker, at, place);
+      const free = taken.findIndex((row) => row.every((other) => other.end <= slot.start || other.start >= slot.end));
+      const row = free === -1 ? taken.push([]) - 1 : free;
+      taken[row].push(slot);
       rows.set(marker, row);
     }
     return rows;
   }
-  const ROW_PX = 12;
-  $: rangeRows = rowsOf(ranges, track, positionOf);
-  function freeRow(span: readonly number[], list: typeof ranges, rows: typeof rangeRows) {
-    const taken = new Set(
-      list
-        .filter((marker) =>
-          within(positionOf(marker.timeOffset)) < drawnEnd(span[0], span[1], track) &&
-          drawnEnd(within(positionOf(marker.timeOffset)), within(positionOf(marker.endOffset!)), track) > span[0])
-        .map((marker) => rows.get(marker)),
-    );
-    let row = 0;
-    while (taken.has(row)) row += 1;
-    return row;
-  }
-  $: rowsDepth = Math.max(drawn.kind === 'create' ? drawn.row + 1 : 0, ranges.length === 0 ? 0 : Math.max(...rangeRows.values()) + 1) * ROW_PX;
-  // Ranges sit closer to the track when there are no point markers below it.
+  // A point's slot spans its hit area, or only its position before the
+  // track is measured.
+  const pointSlots = (list: typeof groups, widths: readonly number[], at: TrackWidth): Slot[] =>
+    list.flatMap((group, index) => {
+      if (placementOf(group.markers[0]) !== 'ranges') return [];
+      const half = at.kind === 'measured' ? (widths[index] / 2 / at.pixels) * 100 : 0;
+      return [{ start: group.position - half, end: group.position + half }];
+    });
+  // Rows below the point markers hold the ranges, each in the first row it
+  // fits, and the point markers placed with them in the first row.
+  const ROW_PX = 18;
+  $: rangeRows = rowsOf(ranges, pointSlots(groups, hitWidths, track), track, positionOf);
+  // With selecting on, a selection lane shows before anything is selected,
+  // as somewhere to start.
+  $: rangeLine = creatable || ranges.length > 0 || drawn.kind === 'create' || groups.some((group) => placementOf(group.markers[0]) === 'ranges');
+  $: rowCount = rangeLine
+    ? Math.max(1, drawn.kind === 'adjust' ? drawn.row + 1 : 0, ...[...rangeRows.values()].map((row) => row + 1))
+    : 0;
+  // The controls grow by at most four rows; the rows past them scroll, so
+  // many overlapping ranges never push the controls off a short screen.
+  const MAX_ROWS = 4;
+  $: rowsDepth = Math.min(rowCount, MAX_ROWS) * ROW_PX;
+  // How far the rows are scrolled, so guides line up with a scrolled bar.
+  let rowsElement: HTMLDivElement | undefined;
+  let rowsScroll = 0;
+  // A new scroller starts at the top.
+  $: if (!rowsElement) rowsScroll = 0;
+  // Ranges can sit closer to the track when there are no point markers below it.
   const LANE_PX = 20;
   const NARROW_LANE_PX = 4;
   $: laneHeight =
-    !groups.some((group) => placementOf(group.markers[0]) === 'below') && ranges.length > 0 ? NARROW_LANE_PX : LANE_PX;
+    !groups.some((group) => placementOf(group.markers[0]) === 'below') && rangeLine ? NARROW_LANE_PX : LANE_PX;
   $: depth = rowsDepth + laneHeight - LANE_PX;
   // What a drag draws, once a press becomes one, so a click never changes
-  // the layout: a new section's bar in the row it would take, or the moved
-  // or resized range's own bar following the pointer. Guide lines run from
-  // each end of the bar up through the track, with the moment each stands
-  // for, so the ends line up exactly.
+  // the layout: a new section's bar in the first row, over the others, or
+  // the moved or resized range's own bar following the pointer in its row. Guide lines
+  // run from each end of the bar up through the track, with the moment each
+  // stands for, so the ends line up exactly.
   type Drawn =
     | { kind: 'none' }
-    | { kind: 'create'; row: number; positions: number[]; times: [number, number] }
+    | { kind: 'create'; positions: number[]; times: [number, number] }
     | { kind: 'adjust'; key: string; row: number; positions: number[]; times: [number, number] };
-  function drawnBy(current: State, list: typeof ranges, rows: typeof rangeRows): Drawn {
+  function drawnBy(current: State, list: typeof ranges): Drawn {
     if (current.kind !== 'gesture' || current.phase !== 'dragging') return { kind: 'none' };
     const moments = times(current.operation, current.at);
     const positions = moments.map(positionOf);
-    if (current.operation.kind === 'create')
-      return { kind: 'create', row: freeRow(positions, list, rows), positions, times: moments };
+    if (current.operation.kind === 'create') return { kind: 'create', positions, times: moments };
     const key = markerKey(current.operation.marker);
-    const range = list.find((marker) => markerKey(marker) === key);
-    const row = range && rows.get(range);
-    return row === undefined ? { kind: 'none' } : { kind: 'adjust', key, row, positions, times: moments };
+    return list.some((marker) => markerKey(marker) === key)
+      ? { kind: 'adjust', key, row: current.operation.row, positions, times: moments }
+      : { kind: 'none' };
   }
 
   function targetOf(key: string, currentGroups: typeof groups, currentRanges: typeof ranges) {
@@ -173,8 +219,8 @@
 
   type Operation =
     | { kind: 'create'; grab: number }
-    | { kind: 'resize'; marker: DisplayTimelineMarker; fixed: number; offset: number }
-    | { kind: 'move'; marker: DisplayTimelineMarker; grab: number };
+    | { kind: 'resize'; marker: DisplayTimelineMarker; row: number; fixed: number; offset: number }
+    | { kind: 'move'; marker: DisplayTimelineMarker; row: number; grab: number };
   type State =
     | { kind: 'preview' }
     | { kind: 'list'; key: string; members: string }
@@ -193,7 +239,10 @@
   type Pointer =
     | { kind: 'away' }
     | { kind: 'trigger' | 'panel' | 'dismissed'; key: string }
-    | { kind: 'crossing-gap'; key: string; timer: ReturnType<typeof setTimeout> };
+    | { kind: 'crossing-gap'; key: string; over: Crossed; timer: ReturnType<typeof setTimeout> };
+  // On the way to a panel the pointer can pass over a range.
+  type Crossed = { kind: 'gap' } | { kind: 'marker'; key: string };
+  const HOLD_MS = 300;
   let pointer: Pointer = { kind: 'away' };
   let focus: { kind: 'none' } | { kind: 'marker' | 'dismissed'; key: string } = { kind: 'none' };
   const pointing = (at: Pointer) => at.kind !== 'away' && at.kind !== 'dismissed';
@@ -212,7 +261,8 @@
     currentSpans: typeof spans,
     currentRanges: typeof ranges,
     scale: typeof positionOf,
-    editable: boolean,
+    canCreate: boolean,
+    canAdjust: EditPermissions,
   ) {
     if (state.kind === 'list') {
       const current = targetOf(state.key, currentGroups, currentSpans);
@@ -225,8 +275,9 @@
         markerKey(range) === markerKey(operation.marker) &&
         range.timeOffset === operation.marker.timeOffset &&
         range.endOffset === operation.marker.endOffset &&
-        draggable(range));
-      if (!editable || scale !== state.scale || stale) state = { ...state, phase: 'cancelled' };
+        range.movable !== false);
+      const allowed = operation.kind === 'create' ? canCreate : allowsEdit(operation.marker, canAdjust);
+      if (!allowed || scale !== state.scale || stale) state = { ...state, phase: 'cancelled' };
     }
     if (pointer.kind !== 'away' && !targetOf(pointer.key, currentGroups, currentSpans)) point({ kind: 'away' });
     if (focus.kind !== 'none' && !targetOf(focus.key, currentGroups, currentSpans)) focus = { kind: 'none' };
@@ -234,8 +285,8 @@
   // Drawn in the same pass as reconcile, which may cancel the gesture.
   let drawn: Drawn = { kind: 'none' };
   $: {
-    reconcile(groups, spans, ranges, positionOf, selectable);
-    drawn = drawnBy(state, ranges, rangeRows);
+    reconcile(groups, spans, ranges, positionOf, creatable, adjustable);
+    drawn = drawnBy(state, ranges);
   }
 
   type Shown =
@@ -254,22 +305,40 @@
   $: target = shown.kind === 'none' ? undefined : targetOf(shown.key, groups, spans);
   $: coversCaptions = shown.kind !== 'none' && !!target;
 
-  import { canRemove } from '../timeline-markers';
-  const draggable = (marker: DisplayTimelineMarker) => marker.source === 'external' && marker.movable !== false;
+  import { allowsEdit, canRemove, canRename, type EditPermissions } from '../timeline-markers';
   // Hovering a stack shows that list; keyboard focus on a stack shows a
   // summary, and Enter opens the list.
   $: hovered = shown.kind === 'hover' && !!target;
   $: hoverList = hovered && !!target && target.markers.length > 1;
 
   function enter(key: string) {
+    // A range in a row above the one whose panel is open lies on the way
+    // up to that panel, so it takes over only after the hold.
+    if (pointer.kind === 'crossing-gap' && rowOf(key) < rowOf(pointer.key)) {
+      const over: Crossed = { kind: 'marker', key };
+      return point({ ...pointer, over, timer: setTimeout(() => hover(key), HOLD_MS) });
+    }
+    hover(key);
+  }
+  // Point markers sit above every row.
+  const rowOf = (key: string) => {
+    const range = ranges.find((marker) => markerKey(marker) === key);
+    return (range && rangeRows.get(range)) ?? -1;
+  };
+  function hover(key: string) {
     point({ kind: 'trigger', key });
     lead = 'pointer';
   }
   function leave(key: string) {
+    if (pointer.kind === 'crossing-gap' && pointer.over.kind === 'marker' && pointer.over.key === key)
+      return cross(pointer.key);
     if (pointer.kind === 'away' || pointer.key !== key) return;
     // Only a panel the pointer can reach holds it.
     if (!hovered) return point({ kind: 'away' });
-    point({ kind: 'crossing-gap', key, timer: setTimeout(() => point({ kind: 'away' }), 300) });
+    cross(key);
+  }
+  function cross(key: string) {
+    point({ kind: 'crossing-gap', key, over: { kind: 'gap' }, timer: setTimeout(() => point({ kind: 'away' }), HOLD_MS) });
   }
   function focusMarker(key: string) {
     // Focus handed back to a dismissed marker keeps its preview closed.
@@ -332,21 +401,48 @@
     else clearPreviews();
     dispatch('select', marker);
   }
+  // A panel being edited stays open until focus leaves the markers.
+  function holdPanel() {
+    if (state.kind === 'list' || shown.kind === 'none' || !target) return;
+    point({ kind: 'away' });
+    state = { kind: 'list', key: shown.key, members: membersOf(target.markers) };
+  }
   // A hover preview can be open with focus elsewhere, so Escape must also reach it there.
   function onKeydown(event: KeyboardEvent) {
     if (event.key === 'Escape') closeList();
     else if (event.key === 'Delete' || event.key === 'Backspace') removeFocused(event);
+    else if (event.key === 'F2') renameFocused(event);
     else scrollPreview(event);
   }
-  function removeFocused(event: KeyboardEvent) {
-    if (!(event.target instanceof HTMLElement)) return;
+  // The one marker a key acts on: a focused marker, never a stack.
+  function focusedMarker(event: KeyboardEvent) {
+    if (!(event.target instanceof HTMLElement)) return undefined;
     const key = event.target.dataset.markerKey;
-    const marker = key && !event.target.hasAttribute('aria-haspopup')
+    return key && !event.target.hasAttribute('aria-haspopup')
       ? markers.find((item) => markerKey(item) === key)
       : undefined;
+  }
+  function removeFocused(event: KeyboardEvent) {
+    const marker = focusedMarker(event);
     if (!marker || !canRemove(marker, removable)) return;
     event.preventDefault();
     dispatch('remove', marker);
+  }
+  // F2 opens the focused marker's panel, whether or not its preview shows,
+  // with its text in the field, as the Edit button does. The panel takes the
+  // request as it renders.
+  let requestEdit: { kind: 'none' } | { kind: 'requested'; key: string } = { kind: 'none' };
+  async function renameFocused(event: KeyboardEvent) {
+    const marker = focusedMarker(event);
+    const key = marker && markerKey(marker);
+    const found = key && targetOf(key, groups, spans);
+    if (!marker || !key || !found || !canRename(marker, renamable)) return;
+    event.preventDefault();
+    point({ kind: 'away' });
+    state = { kind: 'list', key, members: membersOf(found.markers) };
+    requestEdit = { kind: 'requested', key };
+    await tick();
+    requestEdit = { kind: 'none' };
   }
   // A focused marker's preview may hold more text than fits: the up and
   // down arrows, Page Up and Page Down, Home and End scroll it, and the
@@ -405,8 +501,13 @@
       : { kind: 'no-layout' };
   };
   function begin(operation: Operation, at: number, event: PointerEvent) {
-    if (!selectable || event.button !== 0 || state.kind === 'gesture') return;
+    const allowed = operation.kind === 'create' ? creatable : allowsEdit(operation.marker, adjustable);
+    if (!allowed || event.button !== 0 || state.kind === 'gesture') return;
     event.preventDefault();
+    // The press keeps focus where it was, so a text being edited in the
+    // panel is kept by blurring its field before the panel closes.
+    const focused = focusedElement();
+    if (focused instanceof HTMLElement && panelElement?.contains(focused)) focused.blur();
     clearPreviews();
     state = {
       kind: 'gesture',
@@ -445,6 +546,9 @@
     for (const type of GESTURE_EVENTS) layer?.removeEventListener(type, onGestureEvent);
   }
   onDestroy(stopListening);
+  // The browser's own tooltip on empty selection space says what a press
+  // there does; markers in it clear it with an empty title.
+  const CREATE_HINT = 'Drag to select, double-click to mark';
   function startCreate(event: PointerEvent) {
     const at = percentAt(event.clientX);
     if (at.kind === 'at') begin({ kind: 'create', grab: at.percent }, at.percent, event);
@@ -456,10 +560,12 @@
     const end = within(positionOf(marker.endOffset!));
     const at = percentAt(event.clientX);
     if (at.kind === 'no-layout') return;
+    // The range keeps the row it was grabbed in until the drag ends.
+    const row = rangeRows.get(marker) ?? 0;
     begin(
-      part === 'bar' ? { kind: 'move', marker, grab: at.percent }
+      part === 'bar' ? { kind: 'move', marker, row, grab: at.percent }
       // Held where it was grabbed, so the end does not jump to the pointer.
-      : { kind: 'resize', marker, fixed: part === 'start' ? end : start, offset: (part === 'start' ? start : end) - at.percent },
+      : { kind: 'resize', marker, row, fixed: part === 'start' ? end : start, offset: (part === 'start' ? start : end) - at.percent },
       at.percent,
       event,
     );
@@ -468,6 +574,9 @@
     if (state.kind !== 'gesture' || event.pointerId !== state.pointerId) return;
     const moved = Math.abs(event.clientX - state.startX) >= MIN_DRAG_PX;
     const at = percentAt(event.clientX);
+    // A new section is drawn in the first row, so bring it into view once
+    // the press becomes a drag; a click leaves the rows where they are.
+    if (state.phase === 'pending' && moved && state.operation.kind === 'create' && rowsElement) rowsElement.scrollTop = 0;
     state = {
       ...state,
       phase: state.phase === 'pending' && moved ? 'dragging' : state.phase,
@@ -488,14 +597,15 @@
     const { operation } = done;
     if (done.phase === 'pending') {
       if (operation.kind === 'create') clickLane(event, done.at);
-      // The host may have changed its text since the press.
-      else if (operation.kind === 'move')
+      // A press on the bar or an end that never drags selects the range. The
+      // host may have changed its text since the press.
+      else
         activate([ranges.find((range) => markerKey(range) === markerKey(operation.marker)) ?? operation.marker]);
       return;
     }
     const [timeOffset, endOffset] = times(operation, done.at);
-    if (operation.kind === 'create') dispatch('change', { type: 'create', timeOffset, endOffset });
-    else dispatch('change', { type: 'adjust', id: operation.marker.id, timeOffset, endOffset });
+    if (operation.kind === 'create') dispatch('create', { timeOffset, endOffset });
+    else dispatch('change', { marker: operation.marker, change: { type: 'adjust', id: operation.marker.id, timeOffset, endOffset } });
   }
   // Use the gesture coordinates so a second click selects the same timeline position.
   let clicks:
@@ -521,6 +631,7 @@
       for (const target of watchedRoots()) target.removeEventListener('pointerdown', pressElsewhere, true);
     clicks = { kind: 'idle' };
   }
+  $: if (!creatable) resetClicks();
   onDestroy(resetClicks);
   function clickLane(event: PointerEvent, at: number) {
     const double =
@@ -530,7 +641,7 @@
       Math.abs(event.clientY - clicks.y) < 6;
     resetClicks();
     if (double) {
-      dispatch('change', { type: 'create', timeOffset: timeOf(at) });
+      dispatch('create', { timeOffset: timeOf(at) });
       return;
     }
     clicks = { kind: 'awaiting-second', time: event.timeStamp, x: event.clientX, y: event.clientY };
@@ -600,30 +711,61 @@
   class="rr-timeline-markers"
   data-gesture={state.kind === 'gesture' && state.phase !== 'cancelled' ? state.operation.kind : undefined}
   style:--rr-marker-rows={`${rowsDepth}px`}
+  style:--rr-range-row={`${ROW_PX}px`}
   style:--rr-marker-lane={`${laneHeight}px`}
   style:--rr-chapter-titles={`${titlesHeight}px`}
   on:keydown={onKeydown}
   on:focusin={onFocusin}
   on:focusout={onFocusout}
 >
-  {#if selectable}
-    <div class="rr-timeline-markers__lane" aria-hidden="true" on:pointerdown={startCreate} />
+  {#if creatable}
+    <div
+      class="rr-timeline-markers__lane"
+      aria-hidden="true"
+      title={CREATE_HINT}
+      on:pointerdown={startCreate}
+    />
   {/if}
-  {#if ranges.length > 0 || drawn.kind === 'create'}
+  {#if rangeLine}
     <!-- svelte-ignore a11y-no-static-element-interactions -->
     <div
+      bind:this={rowsElement}
       class="rr-timeline-markers__rows-content"
+      class:rr-timeline-markers__rows-content--creatable={creatable}
+      title={creatable ? CREATE_HINT : undefined}
       on:pointerdown={(event) => { if (event.target === event.currentTarget) startCreate(event); }}
+      on:scroll={(event) => (rowsScroll = event.currentTarget.scrollTop)}
     >
+      <div class="rr-timeline-markers__rows-extent" aria-hidden="true" style:height={`${rowCount * ROW_PX}px`} />
+      {#each groups as group, index (markerKey(group.markers[0]))}
+        {#if placementOf(group.markers[0]) === 'ranges'}
+          <PointMarker
+            {group}
+            placement="ranges"
+            hitWidth={hitWidths[index]}
+            removable={group.markers.length === 1 && canRemove(group.markers[0], removable)}
+            renamable={group.markers.length === 1 && canRename(group.markers[0], renamable)}
+            expanded={(state.kind === 'list' || hoverList) && target === group}
+            {active}
+            {defaultColor}
+            on:click={() => activate(group.markers)}
+            on:mouseenter={() => enter(markerKey(group.markers[0]))}
+            on:mouseleave={() => leave(markerKey(group.markers[0]))}
+            on:focus={() => focusMarker(markerKey(group.markers[0]))}
+            on:blur={() => blurMarker(markerKey(group.markers[0]))}
+          />
+        {/if}
+      {/each}
       {#each [...rangeRows] as [marker, row] (markerKey(marker))}
         <RangeMarker
           {marker}
-          start={drawn.kind === 'adjust' && drawn.key === markerKey(marker) ? drawn.positions[0] : within(positionOf(marker.timeOffset))}
-          end={drawn.kind === 'adjust' && drawn.key === markerKey(marker) ? drawn.positions[1] : within(positionOf(marker.endOffset ?? marker.timeOffset))}
-          top={row * ROW_PX + 3}
-          movable={selectable && draggable(marker)}
+          start={drawn.kind === 'adjust' && drawn.key === markerKey(marker) ? drawn.positions[0] : spanOf(marker, track, positionOf).start}
+          end={drawn.kind === 'adjust' && drawn.key === markerKey(marker) ? drawn.positions[1] : spanOf(marker, track, positionOf).end}
+          top={(drawn.kind === 'adjust' && drawn.key === markerKey(marker) ? drawn.row : row) * ROW_PX + 2}
+          movable={allowsEdit(marker, adjustable) && marker.movable !== false}
           resizable={resizable(marker, track)}
           removable={canRemove(marker, removable)}
+          renamable={canRename(marker, renamable)}
           {active}
           {defaultColor}
           on:click={() => activate([marker])}
@@ -637,10 +779,10 @@
       {#if drawn.kind === 'create'}
         <div
           class="rr-timeline-markers__draft"
-          style:top={`${drawn.row * ROW_PX + 3}px`}
+          style:top="2px"
           style:left={`${drawn.positions[0]}%`}
           style:width={`${drawn.positions[1] - drawn.positions[0]}%`}
-          style:background={defaultColor}
+          style:background={selectionColor}
         />
       {/if}
     </div>
@@ -650,43 +792,51 @@
     {@const width = within(positionOf(chapter.endOffset ?? chapter.timeOffset)) - start}
     <div
       class="rr-timeline-markers__chapter"
-      class:rr-timeline-markers__chapter--hovered={hoverTime.kind === 'over-track' && chapter.timeOffset <= hoverTime.time && hoverTime.time < (chapter.endOffset ?? chapter.timeOffset)}
+      class:rr-timeline-markers__chapter--hovered={chapter === hoveredChapter}
       data-marker-key={markerKey(chapter)}
       style:left={`${start}%`}
       style:width={`${width}%`}
-    />
-    {#if chapterTitles && titleFits(chapter, track)}
+    >
+      <!-- Every chapter's name for screen readers, with or without the toolbar
+           or a title that fits. -->
+      <span class="rr-timeline-markers__chapter-name">{markerLabel(chapter)}: {chapter.text}</span>
+    </div>
+    {@const stretch = stretches.get(chapter)}
+    {#if chapterTitles && stretch && titleFits(stretch, track)}
       <span
         class="rr-timeline-markers__chapter-title"
         class:current={currentChapter.kind === 'in-chapter' && markerKey(chapter) === currentChapter.key}
         aria-hidden="true"
-        style:left={`${start}%`}
-        style:width={`${width}%`}
+        style:left={`${stretch.start}%`}
+        style:width={`${stretch.end - stretch.start}%`}
       >{chapter.text}</span>
     {/if}
   {/each}
   {#each groups as group, index (markerKey(group.markers[0]))}
-    <PointMarker
-      {group}
-      placement={placementOf(group.markers[0])}
-      hitWidth={hitWidths[index]}
-      removable={group.markers.length === 1 && canRemove(group.markers[0], removable)}
-      expanded={(state.kind === 'list' || hoverList) && target === group}
-      {active}
-      {defaultColor}
-      on:click={() => activate(group.markers)}
-      on:mouseenter={() => enter(markerKey(group.markers[0]))}
-      on:mouseleave={() => leave(markerKey(group.markers[0]))}
-      on:focus={() => focusMarker(markerKey(group.markers[0]))}
-      on:blur={() => blurMarker(markerKey(group.markers[0]))}
-    />
+    {#if placementOf(group.markers[0]) !== 'ranges'}
+      <PointMarker
+        {group}
+        placement={placementOf(group.markers[0])}
+        hitWidth={hitWidths[index]}
+        removable={group.markers.length === 1 && canRemove(group.markers[0], removable)}
+        renamable={group.markers.length === 1 && canRename(group.markers[0], renamable)}
+        expanded={(state.kind === 'list' || hoverList) && target === group}
+        {active}
+        {defaultColor}
+        on:click={() => activate(group.markers)}
+        on:mouseenter={() => enter(markerKey(group.markers[0]))}
+        on:mouseleave={() => leave(markerKey(group.markers[0]))}
+        on:focus={() => focusMarker(markerKey(group.markers[0]))}
+        on:blur={() => blurMarker(markerKey(group.markers[0]))}
+      />
+    {/if}
   {/each}
   {#if drawn.kind !== 'none'}
     {#each [0, 1] as end}
       <SeekPreview
         time={drawn.times[end]}
         position={drawn.positions[end] / 100}
-        below={`100% + var(--rr-marker-gap) + var(--rr-marker-lane) + ${drawn.row * ROW_PX + 6}px`}
+        below={`100% + var(--rr-marker-gap) + var(--rr-marker-lane) + ${(drawn.kind === 'adjust' ? drawn.row : 0) * ROW_PX + 9 - rowsScroll}px`}
       />
     {/each}
   {/if}
@@ -700,6 +850,10 @@
       {active}
       {defaultColor}
       {removable}
+      {renamable}
+      {requestEdit}
+      on:edit={holdPanel}
+      on:rename={({ detail }) => dispatch('change', { marker: detail.marker, change: { type: 'rename', id: detail.marker.id, text: detail.text } })}
       on:choose={({ detail }) => choose(detail)}
       on:remove={({ detail }) => dispatch('remove', detail)}
       on:mouseenter={() => pointing(pointer) && pointer.kind !== 'away' && point({ kind: 'panel', key: pointer.key })}
@@ -724,6 +878,11 @@
     left: 0;
     right: 0;
     height: var(--rr-marker-rows);
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    /* A scrollbar would narrow the rows, and the bars would leave their times. */
+    scrollbar-width: none;
     pointer-events: auto;
     cursor: crosshair;
     touch-action: pan-y;
@@ -738,6 +897,23 @@
     pointer-events: auto;
     cursor: crosshair;
     touch-action: pan-y;
+  }
+  .rr-timeline-markers__rows-content::-webkit-scrollbar { display: none; }
+  /* Points placed with the ranges scroll with them, in the first row. */
+  .rr-timeline-markers__rows-content :global(.rr-custom-event-container--ranges) { top: 0; }
+  .rr-timeline-markers__rows-extent { pointer-events: none; }
+  .rr-timeline-markers__chapter-name {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  /* A faint tint shows that the selection lanes take a press, besides their tooltip. */
+  .rr-timeline-markers__rows-content--creatable:hover {
+    background: var(--rr-subtle, rgba(0, 0, 0, 0.05));
+    border-radius: 3px;
   }
   .rr-timeline-markers__chapter {
     position: absolute;
@@ -774,7 +950,7 @@
   :global(.rr-player:has(.rr-timeline-markers[data-gesture='resize']) *) { cursor: ew-resize !important; }
   .rr-timeline-markers__draft {
     position: absolute;
-    height: 6px;
+    height: 14px;
     border-radius: 2px;
     box-shadow: 0 0 0 2px var(--rr-surface, #fff), 0 0 0 3px currentColor;
     pointer-events: none;

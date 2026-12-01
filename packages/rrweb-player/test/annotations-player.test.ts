@@ -1328,6 +1328,7 @@ describe('player transport', () => {
         jump: { keyboard: 'player' },
         toolbar: true,
         download: true,
+        zoom: {},
         timeline: {
           compressInactive: true,
           seekPreview: true,
@@ -1336,8 +1337,8 @@ describe('player transport', () => {
             items: [{ id: 'host', timeOffset: 1000, text: 'Host note' }],
             onMarkerChange: () => {},
           },
+          selection: { onCreate: () => {} },
         },
-        zoom: {},
       },
     });
     expect(
@@ -1359,11 +1360,11 @@ describe('player transport', () => {
     expect(target.querySelector<HTMLElement>('.rr-player')!.tabIndex).toBe(-1);
     expect(target.querySelector('.rr-player--toolbar')).toBeNull();
     expect(target.querySelector('[aria-label="Download"]')).toBeNull();
-    expect(target.querySelector('[aria-label="Zoom"]')).toBeNull();
     expect(target.querySelector('.rr-inactive-period')).toBeNull();
     expect(target.querySelector('.rr-progress--preview')).toBeNull();
     expect(target.querySelector('.rr-activity')).toBeNull();
     expect(target.querySelector('.rr-timeline-markers__lane')).toBeNull();
+    expect(target.querySelector('[aria-label="Zoom"]')).toBeNull();
   });
 
   it('leaves keys alone for an input in the closed root of a tabbable div', async () => {
@@ -3440,7 +3441,7 @@ describe('player annotations', () => {
     expect(caption?.classList.contains('rr-player__caption--top')).toBe(true);
     expect(caption?.classList.contains('rr-player__caption--right')).toBe(true);
     expect(caption?.classList.contains('rr-player__caption--left')).toBe(false);
-    expect(caption?.style.fontSize).toBe('24px');
+    expect(caption?.parentElement?.style.fontSize).toBe('24px');
     expect(caption?.style.color).toBe('yellow');
     expect(caption?.style.background).toBe('transparent');
     expect(caption?.style.textShadow).toContain('black');

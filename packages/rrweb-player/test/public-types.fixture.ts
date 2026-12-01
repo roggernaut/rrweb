@@ -4,6 +4,7 @@ import Player, {
   type TimelineMarkerKind,
   type TimelineMarkerRemoval,
   type TimelineMarkerChange,
+  type TimelineSelection,
 } from '../dist/rrweb-player';
 declare const player: Player;
 const markers: TimelineMarker[] = [{ id: 'a', timeOffset: 100, text: 'A' }];
@@ -46,11 +47,21 @@ player.$set({
     timeline: {
       markers: {
         onMarkerChange: (change: TimelineMarkerChange) => {
-          if (change.type === 'adjust') change.id.toUpperCase();
-          // @ts-expect-error a new section has no marker ID yet
-          else change.id;
+          if (change.type === 'rename') change.text.toUpperCase();
+          else change.endOffset.toFixed();
         },
         onRemove: (removal: TimelineMarkerRemoval) => removal.id.toUpperCase(),
+      },
+      selection: {
+        items: [{ id: 'saved', timeOffset: 100, text: 'Saved' }],
+        onChange: (change) => change.id.toUpperCase(),
+        onRemove: ({ id }) => id.toUpperCase(),
+        onCreate: (selection: TimelineSelection) => {
+          selection.timeOffset.toFixed();
+          selection.endOffset?.toFixed();
+          // @ts-expect-error a selection is no marker yet: it has no ID
+          selection.id;
+        },
       },
     },
   },

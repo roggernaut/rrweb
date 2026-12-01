@@ -297,6 +297,35 @@ activity panel lets the viewer hide the graph or any recorded layer.
 the panel, for example with a pointer or a page icon. Marks close together
 share one icon. An icon of about 12 pixels fits the lane.
 
+#### Show activity while replay events load
+
+When you pass a complete recording, set `activityGraph: true` to build the
+graph from its events. If you load events in chunks, use the named export
+`createActivityOverview(events)` to build a JSON overview from the complete
+recording in timestamp order. Serve the overview with the first chunk.
+
+```js
+const player = new rrwebPlayer({
+  target: document.body,
+  props: {
+    events: firstChunk,
+    autoPlay: false,
+    features: { timeline: { activityGraph: { overview } } },
+  },
+});
+
+player.getReplayer().addStallController(stallController);
+```
+
+Include the recording's original first event in `firstChunk` so the overview
+and the replay use the same time origin. The overview sets the full duration
+and activity graph from the start. If you enable inactivity compression, the
+overview's idle periods set the compressed scale.
+
+Use your source's stall controller to load the replay data when a viewer
+seeks into an unloaded range. Add the events with `player.addEvent(event)`
+and call `player.getReplayer().clearStall()` once that range can play.
+
 ### Zoom
 
 `features.zoom` lets viewers zoom into the replay. It is off unless you set
@@ -322,7 +351,10 @@ recording is shown smaller than it was recorded and its recorded size is within
 size label shows the replay at that size and keeps it there when the player
 resizes. A drag that ends near the mark snaps to it. `trueSize: false` leaves
 the mark out.
+`player.trueSize()` makes the same choice as the True size label, for example
+to start a replay at its recorded size.
 `controls: { zoom: false }` leaves that panel out, and `icons.zoom` replaces its icon.
+
 
 ## Captions and timeline markers
 
@@ -343,6 +375,10 @@ Captions persist until replaced or cleared with `''` or `false`.
 `features.timeline.markers.color`, or the older `timelineMarkerColor` prop,
 sets annotation marker colors independently of custom event `tags`. Text is
 plain text; HTML is not interpreted.
+
+When `captionStyle` sets a valid value, a bottom caption that a timeline marker
+panel covers moves to the top once and stays there until the next caption
+starts. Captions placed at the top or middle do not move.
 
 When `captionStyle` sets a valid value, a bottom caption that a timeline marker
 panel covers moves to the top once and stays there until the next caption
@@ -461,72 +497,84 @@ into captions, infer narration steps, or store application evidence links.
 ### Range markers, and viewers adding markers
 
 A marker with an `endOffset` covers a section of the recording instead of a
-point: a bar from `timeOffset` to `endOffset`, in a row below the point
-markers. Range markers never stack with point markers. Overlapping ranges each
-take their own row, and the controls grow to fit them. Clicking a range
-selects it like a point marker.
+point: a bar from `timeOffset` to `endOffset`, in rows below the point markers,
+with its `text` along the bar. Each range takes the first row it fits in, so
+ranges that overlap sit in rows of their own, and the controls grow by a row
+each time one is needed, up to four rows; further rows scroll. Clicking a range selects it like a point marker.
 
-Set `onMarkerChange` to let viewers add and adjust markers, for example to tag
-where a user struggled:
+Set `onMarkerChange` to let viewers adjust your markers:
 
-- A double-click in the marker lane below the track adds a point there, and M
-  adds one at the playhead while focus is in the player.
-- Dragging in the lane selects a section.
 - Dragging either end of one of your range markers moves that end, and
   dragging its bar moves the whole range.
+- The edit button in one of your markers' panels, above the trash can, or F2
+  on the focused marker, turns its text into a field. The checkmark that takes
+  the edit button's place, Enter or leaving the field reports a `rename`
+  change with the new text, and Escape keeps the old one.
 
-A single click in the lane still seeks, as on the track. The player only
-reports the change, in whole milliseconds; a `create` change without an
-`endOffset` is a point. Add or update the marker yourself:
+The player only reports the change: an `adjust` change carries the new ends
+in whole milliseconds, and a `rename` change the new `text`. Update the
+marker yourself:
 
 ```ts
-let markers: TimelineMarker[] = [];
-const player = new rrwebPlayer({
-  target: document.body,
-  props: {
-    events,
-    features: {
-      timeline: {
-        markers: {
-          onMarkerChange(change) {
-            markers =
-              change.type === 'create'
-                ? [
-                    ...markers,
-                    {
-                      id: crypto.randomUUID(),
-                      text: 'Friction',
-                      timeOffset: change.timeOffset,
-                      endOffset: change.endOffset,
-                    },
-                  ]
-                : markers.map((marker) =>
-                    marker.id === change.id
-                      ? {
-                          ...marker,
-                          timeOffset: change.timeOffset,
-                          endOffset: change.endOffset,
-                        }
-                      : marker,
-                  );
-            player.setTimelineMarkers(markers);
-          },
-        },
-      },
-    },
-  },
-});
+onMarkerChange(change) {
+  markers = markers.map((marker) =>
+    marker.id !== change.id
+      ? marker
+      : change.type === 'rename'
+        ? { ...marker, text: change.text }
+        : { ...marker, timeOffset: change.timeOffset, endOffset: change.endOffset },
+  );
+  player.setTimelineMarkers(markers);
+},
 ```
 
 While a drag lasts, the bar itself follows the pointer, and a line from each
 end runs up through the track with the time it stands for.
 
-Set `movable: false` on one of your range markers to keep viewers from moving
-or resizing it. They can still select it.
+One of your markers can opt out of each edit: `movable: false` keeps viewers
+from moving or resizing it, `renamable: false` from renaming it, and
+`removable: false` from removing it with `onRemove`. They can still select it.
+Range markers themselves are reachable and selectable by keyboard like point
+markers.
 
-Selecting and moving sections takes a pointer; M adds a point from the
-keyboard. Range markers themselves are reachable and selectable by keyboard
-like point markers.
+### Selection
+
+`features.timeline.selection` lets viewers select points and sections of the
+recording, for example to tag where a user struggled. It works on its own,
+with or without `markers`:
+
+- A double-click in the lane below the track adds a point there, and M adds
+  one at the playhead while focus is in the player.
+- Dragging in the lane selects a section.
+
+A selection lane shows below the track even before anything is selected.
+Hovering it tints it, and its tooltip says what a drag or a double-click
+there does. A single click in the lane still seeks, as on the track. The
+player reports each selection to `onCreate` in whole milliseconds. A point
+has no `endOffset`. Give it an ID and text and pass it back in `selection.items`.
+Selections have their own IDs, color, label and toolbar switch.
+
+```ts
+let items: TimelineMarker[] = [];
+const selection = {
+  label: 'Friction',
+  color: '#f5a524',
+  onCreate({ timeOffset, endOffset }: TimelineSelection) {
+    items = [...items, { id: crypto.randomUUID(), text: 'Friction', timeOffset, endOffset }];
+    player.$set({ features: { timeline: { selection: { ...selection, items } } } });
+  },
+};
+const player = new rrwebPlayer({
+  target: document.body,
+  props: { events, features: { timeline: { selection } } },
+});
+```
+
+Hiding selections also turns off creation. To display saved selections without
+allowing new ones, pass `selection.items` and omit `onCreate`. Use
+`selection.onChange` for adjustments and renames, and `selection.onRemove`
+for removals. Apply those edits to your saved items. Marker callbacks apply
+only to markers.
 
 ### Kinds of markers
 
@@ -566,19 +614,22 @@ features: {
   preview names it. With `seekPreview: { time: false }`, the seek preview shows
   the chapter name alone. With `features.toolbar`, the name of the chapter being
   played shows beside the time; it opens a list of the chapters, and picking
-  one plays from its start (through `onSelect`, like any marker). With
-  `onRemove`, Delete or the trash can in that list removes a chapter. Viewers
-  cannot drag chapters, and while only chapter kinds show they cannot add
-  markers.
+  one goes to its start (through `onSelect`, like any marker), playing or
+  paused as before. With `onRemove`, Delete or the trash can in that list
+  removes a chapter. Viewers cannot drag chapters. Segments take the track's
+  own colors, so a chapter kind's `color` shows only in its switch.
 
 `features.timeline.markers.chapterTitles` turns either place a chapter's name
 shows off on its own: `{ toolbar: false }` leaves the name out of the toolbar,
 and `{ timeline: false }` leaves the titles off the timeline.
 
 `placement` sets where a kind's point markers sit: `below` the track (the
-default), on the `track`, centered on its line, or `above` it. Markers above
-the track share that space with the activity graph and the seek preview, which
-cover them while they show. Markers stack only with others in the same place.
+default), on the `track`, centered on its line, `above` it, or in the first row
+of range markers (`ranges`), for example to keep the points and sections a viewer
+tags together. Markers above the track share that space with the activity
+graph and the seek preview, which cover them while they show. Markers stack
+only with others in the same place. A point in the first range row keeps its
+spot there, and a range that would cover it takes a row below.
 
 `hidden: true` starts a kind switched off in the toolbar; without the toolbar
 every kind shows. Markers without a known kind, and recorded notes, are Notes,

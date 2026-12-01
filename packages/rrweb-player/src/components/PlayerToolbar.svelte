@@ -37,6 +37,8 @@
   export let speedOption: number[];
   export let captions: boolean;
   export let markers = true;
+  export let selectionLabel: string | undefined = undefined;
+  export let selections = true;
   export let kindSwitches: 'none' | 'shown' = 'none';
   export let markerKinds: readonly {
     key: string;
@@ -144,7 +146,7 @@
       (panel.panel === 'zoom' && (maxZoom <= 1 || controls.zoom === false)) ||
       (panel.panel === 'settings' && controls.settings === false) ||
       (panel.panel === 'activityGraph' &&
-        (!(hasActivity || markerKinds.length > 0) || activityControl === 'excluded')) ||
+        (!(hasActivity || markerKinds.length > 0 || selectionLabel !== undefined) || activityControl === 'excluded')) ||
       (panel.panel === 'download' && !showDownload) ||
       (panel.panel === 'chapters' && chapters.length === 0))
   )
@@ -153,7 +155,7 @@
     slider = { kind: 'idle' };
   $: minSpeed = Math.min(...speedOption);
   $: maxSpeed = Math.max(...speedOption);
-  function change(setting: 'captions' | 'markers', event: Event) {
+  function change(setting: 'captions' | 'markers' | 'selections', event: Event) {
     if (event.target instanceof HTMLInputElement)
       dispatch(setting, event.target.checked);
   }
@@ -426,7 +428,7 @@
     >
   </ControlPopover>
   {/if}
-  {#if (hasActivity || markerKinds.length > 0) && activityControl === 'included'}
+  {#if (hasActivity || markerKinds.length > 0 || selectionLabel !== undefined) && activityControl === 'included'}
     <ControlPopover
       {icons}
       label="Timeline activity"
@@ -479,6 +481,14 @@
         </div>
       {/if}
       {/if}
+    {#if selectionLabel !== undefined}
+      <label for={switchId + '-selections'} class="rr-setting rr-activity-toggle">
+        <span><strong>{selectionLabel}</strong></span><ToolbarSwitch
+          id={switchId + '-selections'} label={selectionLabel} checked={selections}
+          on:change={(event) => change('selections', event)}
+        />
+      </label>
+    {/if}
     {#if markerKinds.length > 0}
       <label for={switchId + '-markers'} class="rr-setting rr-activity-toggle"
         ><span><strong>Timeline markers</strong></span><ToolbarSwitch

@@ -670,6 +670,76 @@ describe('replay zoom', () => {
     expect(trueSize()!.getAttribute('aria-pressed')).toBe('false');
   });
 
+  it('chooses True size from trueSize() as the True size label does', async () => {
+    // Called at startup, before the replayer reports the recording's size.
+    await mount({ toolbar: true, zoom: {} }, { width: 400, height: 300 });
+    player.trueSize();
+    recordedSize();
+    await tick();
+    await openZoomPanel();
+    expect(replay().style.getPropertyValue('scale')).toBe('2');
+    expect(zoomValue()).toBe('True size · 200%');
+    expect(trueSizeLabel()!.getAttribute('aria-pressed')).toBe('true');
+    expect(zoomSlider().getAttribute('aria-valuetext')).toBe('True size');
+
+    // It keeps the recorded size when the player is resized.
+    player.$set({ width: 200, height: 150 });
+    await tick();
+    recordedSize();
+    await tick();
+    expect(replay().style.getPropertyValue('scale')).toBe('4');
+
+    // setZoom() leaves True size: the zoom no longer follows a resize.
+    player.setZoom(2);
+    await tick();
+    expect(zoomValue()).toBe('200%');
+    expect(trueSizeLabel()!.getAttribute('aria-pressed')).toBe('false');
+    player.$set({ width: 100, height: 75 });
+    await tick();
+    recordedSize();
+    await tick();
+    expect(replay().style.getPropertyValue('scale')).toBe('2');
+  });
+
+  it('leaves a True size chosen by trueSize() on Escape and fit()', async () => {
+    await mount({ toolbar: true, zoom: {} }, { width: 400, height: 300 });
+    player.trueSize();
+    recordedSize();
+    await tick();
+    target
+      .querySelector('.rr-player')!
+      .dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }),
+      );
+    await tick();
+    expect(replay().style.getPropertyValue('scale')).toBe('');
+
+    player.trueSize();
+    await tick();
+    expect(replay().style.getPropertyValue('scale')).toBe('2');
+    player.fit();
+    await tick();
+    player.$set({ width: 200, height: 150 });
+    await tick();
+    recordedSize();
+    await tick();
+    await openZoomPanel();
+    expect(replay().style.getPropertyValue('scale')).toBe('');
+    expect(trueSizeLabel()!.getAttribute('aria-pressed')).toBe('false');
+  });
+
+  it('keeps the fitted replay on trueSize() without features.zoom', async () => {
+    await mount({ toolbar: true }, { width: 400, height: 300 });
+    player.trueSize();
+    recordedSize();
+    await tick();
+    expect(replay().style.getPropertyValue('scale')).toBe('');
+    expect(target.querySelector('[aria-label="Zoom"]')).toBeNull();
+    player.$set({ features: { toolbar: true, zoom: {} } });
+    await tick();
+    expect(replay().style.getPropertyValue('scale')).toBe('');
+  });
+
   it('keeps focus in the panel when the True size label goes away', async () => {
     await mount({ toolbar: true, zoom: {} }, { width: 400, height: 300 });
     recordedSize();

@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { groupLabel, isActive, markerKey, stackTicks, stackWidth, ticksShown } from '../timeline-markers';
+  import { groupLabel, isActive, markerKey, stackTicks, stackWidth, ticksShown, shortcutsOf } from '../timeline-markers';
   import type { ActiveMarker, TimelineMarkerGroup } from '../timeline-markers';
 
   export let group: TimelineMarkerGroup;
@@ -8,8 +8,9 @@
   export let defaultColor: string;
   export let expanded: boolean;
   export let removable = false;
+  export let renamable = false;
   /** Where the stack sits: below the track, on it, or above it. */
-  export let placement: 'below' | 'track' | 'above' = 'below';
+  export let placement: 'below' | 'track' | 'above' | 'ranges' = 'below';
 
   $: first = group.markers[0];
   $: stacked = group.markers.length > 1;
@@ -38,10 +39,11 @@
     type="button"
     class="rr-custom-event"
     aria-label={`${groupLabel(group.markers)}: ${first.text}`}
+    title=""
     aria-current={activeMarker ? 'true' : undefined}
     aria-haspopup={stacked ? 'dialog' : undefined}
     aria-expanded={stacked ? expanded : undefined}
-    aria-keyshortcuts={removable ? 'Delete' : undefined}
+    aria-keyshortcuts={shortcutsOf(removable, renamable)}
     data-marker-key={markerKey(first)}
     on:mousedown|preventDefault
     on:click
@@ -80,6 +82,13 @@
   }
   .rr-custom-event-container--track .rr-custom-event { align-items: center; }
   .rr-custom-event-container--track .rr-custom-event__tick--dot { margin-top: 0; }
+  .rr-custom-event-container--ranges {
+    top: calc(100% + var(--rr-marker-gap) + var(--rr-marker-lane));
+    height: var(--rr-range-row);
+    z-index: 2;
+  }
+  .rr-custom-event-container--ranges .rr-custom-event { align-items: center; }
+  .rr-custom-event-container--ranges .rr-custom-event__tick--dot { margin-top: 0; }
   .rr-custom-event-container--above {
     top: auto;
     bottom: calc(100% + var(--rr-marker-gap) + var(--rr-chapter-titles, 0px));

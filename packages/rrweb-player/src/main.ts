@@ -44,6 +44,9 @@ export class Player extends PlayerComponent {
 
 export default Player;
 
+export { createActivityOverview } from './activity-overview';
+export type { ActivityOverview } from './activity-overview';
+
 export type { annotationData } from '@rrweb/types';
 
 export type {
@@ -62,4 +65,5 @@ export type {
   TimelineMarkerRemoval,
   TimelineMarkerSelection,
   TimelineMarkerChange,
+  TimelineSelection,
 } from './types';

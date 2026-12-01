@@ -1,6 +1,6 @@
 <script lang="ts">
-  import { createEventDispatcher } from 'svelte';
-  import { isActive, markerKey, markerLabel } from '../timeline-markers';
+  import { afterUpdate, createEventDispatcher } from 'svelte';
+  import { isActive, markerKey, markerLabel, textOn, shortcutsOf } from '../timeline-markers';
   import type { ActiveMarker, DisplayTimelineMarker } from '../timeline-markers';
 
   export let marker: DisplayTimelineMarker;
@@ -15,8 +15,23 @@
   /** Whether its ends can be dragged; a short range keeps only its bar. */
   export let resizable = true;
   export let removable = false;
+  export let renamable = false;
 
   $: isCurrent = isActive(marker, active);
+  $: color = marker.color ?? defaultColor;
+  // The browser resolves any CSS color to rgb(), so read the drawn bar,
+  // seen over the controls' surface where it is translucent. The probe
+  // resolves the surface the same way.
+  let bar: HTMLSpanElement;
+  let surfaceProbe: HTMLSpanElement;
+  let tone: ReturnType<typeof textOn> = 'unknown';
+  afterUpdate(() => {
+    const style = getComputedStyle(bar);
+    const surface = getComputedStyle(surfaceProbe).color || '#fff';
+    const drawn = textOn(style.backgroundColor, surface);
+    const next = drawn === 'unknown' ? textOn(color, surface) : drawn;
+    if (next !== tone) tone = next;
+  });
   const EDGES = ['start', 'end'] as const;
   const dispatch = createEventDispatcher<{
     grab: { part: 'start' | 'end' | 'bar'; event: PointerEvent };
@@ -37,8 +52,9 @@
     class="rr-custom-event"
     class:rr-custom-event--movable={movable}
     aria-label={`${markerLabel(marker)}: ${marker.text}`}
+    title=""
     aria-current={isCurrent ? 'true' : undefined}
-    aria-keyshortcuts={removable ? 'Delete' : undefined}
+    aria-keyshortcuts={shortcutsOf(removable, renamable)}
     data-marker-key={markerKey(marker)}
     on:pointerdown={(event) => grab('bar', event)}
     on:mousedown|preventDefault
@@ -49,10 +65,17 @@
     on:blur
   >
     <span
+      bind:this={bar}
       class="rr-custom-event__range"
       class:rr-custom-event__range--active={isCurrent}
-      style:background={marker.color ?? defaultColor}
+      style:background={color}
     />
+    <span
+      class="rr-custom-event__range-title"
+      class:rr-custom-event__range-title--dark={tone === 'dark'}
+      aria-hidden="true"
+    >{marker.text}</span>
+    <span bind:this={surfaceProbe} class="rr-custom-event__surface" aria-hidden="true" />
   </button>
   {#if movable && resizable}
     {#each EDGES as edge}
@@ -69,7 +92,7 @@
 <style>
   .rr-custom-event-container {
     position: absolute;
-    height: 6px;
+    height: 14px;
     min-width: 8px;
     z-index: 1;
   }
@@ -84,7 +107,7 @@
     background: transparent;
     cursor: pointer;
   }
-  /* The invisible band enlarges the hit area around the thin range bar. */
+  /* The invisible band enlarges the hit area around the range bar. */
   .rr-custom-event::before {
     content: '';
     position: absolute;
@@ -107,12 +130,30 @@
     border-radius: 2px;
   }
   .rr-custom-event__range--active { top: -2px; height: calc(100% + 4px); border-radius: 3px; }
+  /* The title runs along the bar and ends in an ellipsis where the bar does. */
+  .rr-custom-event__range-title {
+    position: absolute;
+    left: 4px;
+    right: 4px;
+    top: 0;
+    overflow: hidden;
+    color: #fff;
+    font-size: 10px;
+    line-height: 14px;
+    text-align: left;
+    text-overflow: ellipsis;
+    text-shadow: 0 0 2px rgba(0, 0, 0, 0.6);
+    white-space: nowrap;
+    pointer-events: none;
+  }
+  .rr-custom-event__surface { display: none; color: var(--rr-surface, #fff); }
+  .rr-custom-event__range-title--dark { color: #1a1a1a; text-shadow: none; }
 
   .rr-custom-event__edge {
     position: absolute;
     top: -3px;
     width: 8px;
-    height: 12px;
+    height: calc(100% + 6px);
     cursor: ew-resize;
     touch-action: pan-y;
     z-index: 1;

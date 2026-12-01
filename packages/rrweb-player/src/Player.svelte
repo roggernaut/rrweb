@@ -13,10 +13,10 @@
     playbackOf,
     type Playback,
   } from './utils';
+  import Controller, { keyOwner, owns, playerOf } from './Controller.svelte';
   import { activeMarkerOf, copyTimelineMarkers, markerItemsOf } from './timeline-markers';
   import type { ActiveMarker } from './timeline-markers';
   import { markersOption, type MarkersOption } from './timeline-options';
-  import Controller, { keyOwner, owns, playerOf } from './Controller.svelte';
   import ZoomPan, { isZoomSurface } from './components/ZoomPan.svelte';
   import {
     inPopover,
@@ -73,7 +73,6 @@
   $: tracksPlayback = showPlayOverlay || clickToPlay;
   const syncPlayback = () => {
     if (tracksPlayback) playback = playbackOf(replayer);
-    if (showSkipIndicator) syncSkip();
   };
   $: if (tracksPlayback && replayer) syncPlayback();
   $: paused = playback === 'paused' || playback === 'stalled-paused';
@@ -121,7 +120,13 @@
     skipping = replayer.speedService.state.matches('skipping') &&
       !state.matches('paused') && !state.matches('stalled');
   };
-  $: if (replayer && showSkipIndicator) syncSkip();
+  $: if (replayer) {
+    replayer.off('state-change', syncSkip);
+    if (showSkipIndicator) {
+      syncSkip();
+      replayer.on('state-change', syncSkip);
+    }
+  }
   let shownCaption: CaptionSet | undefined;
   let captionsCovered = false;
   $: captionLook = resolveCaptionStyle(captionStyle);
@@ -178,6 +183,10 @@
   };
   export const fit: RRwebPlayerExpose['fit'] = () => {
     selection = { kind: 'fit' };
+  };
+  export const trueSize: RRwebPlayerExpose['trueSize'] = () => {
+    if (zoomSettings(features?.zoom).kind === 'enabled')
+      selection = { kind: 'true-size' };
   };
   // Move focus before the fitted viewport surface disappears.
   $: zoomButtonStays =
@@ -463,6 +472,7 @@
     replayer?.off('state-change', syncPlayback);
     frameObserver?.disconnect();
     fullscreenObserver?.disconnect();
+    replayer?.off('state-change', syncSkip);
     fullscreenListener && fullscreenListener();
   });
 </script>
@@ -506,6 +516,7 @@
 
   .rr-player__viewport {
     position: relative;
+    container: rrweb-player-viewport / size;
   }
 
   /* Keep clicks outside the overlay button available to the replay. */
@@ -583,7 +594,8 @@
   }
 
   .rr-player__caption {
-    bottom: 24px;
+    --rr-player-caption-inset: 24px;
+    bottom: var(--rr-player-caption-inset);
     position: absolute;
     left: 8%;
     right: 8%;
@@ -597,7 +609,7 @@
     border-radius: 6px;
     background: rgba(24, 29, 40, 0.94);
     color: #fff;
-    font: 16px/1.5 system-ui, sans-serif;
+    font: 1em/1.5 system-ui, sans-serif;
     text-align: center;
     white-space: pre-wrap;
     overflow-wrap: anywhere;
@@ -605,7 +617,7 @@
 
   .rr-player__caption--top,
   .rr-player__caption--raised {
-    top: 24px;
+    top: var(--rr-player-caption-inset);
     bottom: auto;
   }
 
@@ -623,6 +635,17 @@
   .rr-player__caption--right {
     margin-right: 0;
     text-align: right;
+  }
+
+  @container rrweb-player-viewport (max-width: 480px) or (max-height: 320px) {
+    .rr-player__caption {
+      --rr-player-caption-inset: 8px;
+      max-height: 33%;
+      max-height: min(33%, calc(4lh + 8px));
+      padding: 4px 8px;
+      font-size: clamp(14px, 0.875em, 18px);
+      line-height: 1.35;
+    }
   }
 
   .rr-player__frame {
@@ -699,7 +722,7 @@
         {skipping ? 'Skipping inactivity' : ''}
       </div>
     {/if}
-    <div role="status" aria-live="polite" aria-atomic="true">
+    <div role="status" aria-live="polite" aria-atomic="true" style:font-size={caption.fontSize ?? '16px'}>
       {#if shownCaption !== undefined}
         <div
           class="rr-player__caption"
@@ -708,7 +731,6 @@
           class:rr-player__caption--middle={captionRow === 'middle'}
           class:rr-player__caption--left={caption.position.endsWith('left')}
           class:rr-player__caption--right={caption.position.endsWith('right')}
-          style:font-size={caption.fontSize}
           style:color={caption.color}
           style:background={caption.background}
           style:text-shadow={caption.textShadow}>{shownCaption.text}</div>

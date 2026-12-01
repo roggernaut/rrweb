@@ -1069,7 +1069,6 @@ describe('Replayer', () => {
       mouse: { style: {} },
       drawMouseTail,
       hoverElements: () => undefined,
-      scheduleCursor: () => undefined,
     };
     (
       Replayer.prototype as unknown as {
