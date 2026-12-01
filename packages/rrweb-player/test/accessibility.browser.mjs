@@ -144,16 +144,21 @@ try {
   assert.equal(await focused(), 'Replay details');
 
   const graph = page.locator('.rr-activity');
-  const graphToggle = button('Activity graph');
-  await graphToggle.click();
-  assert.equal(await graphToggle.getAttribute('aria-pressed'), 'true');
+  const activityTrigger = button('Timeline activity');
+  assert.equal(await activityTrigger.locator('svg').count(), 1);
+  assert.equal(await button('Replay details').locator('svg').count(), 1);
+  assert.equal(await button('Activity graph').count(), 0);
+  await activityTrigger.click();
+  const pinGraph = page.getByRole('switch', { name: 'Keep graph visible' });
+  await pinGraph.check();
+  assert.equal(await graph.evaluate(el => el.classList.contains('shown')), true);
   await page.locator('#after').focus();
   await page.keyboard.press('Escape');
-  assert.equal(await graphToggle.getAttribute('aria-pressed'), 'true');
+  assert.equal(await graph.evaluate(el => el.classList.contains('shown')), true);
   await graph.focus();
   await page.keyboard.press('Escape');
-  assert.equal(await focused(), 'Activity graph');
-  assert.equal(await graphToggle.getAttribute('aria-pressed'), 'false');
+  assert.equal(await focused(), 'Timeline activity');
+  assert.equal(await graph.evaluate(el => el.classList.contains('suppressed')), true);
 
   await page.evaluate(() => window.player.setZoom(2));
   await button('Pan right').click();

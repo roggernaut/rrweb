@@ -91,7 +91,8 @@
   import { canRemove, markerKey, shapeOf, markerItemsOf } from './timeline-markers';
   import { parseAnnotationEvent, getActiveCaption } from './annotations';
   import PlayerToolbar from './components/PlayerToolbar.svelte';
-  import ControlPopover from './components/ControlPopover.svelte';
+  import ControlIcon from './components/ControlIcon.svelte';
+  import ControlPopover, { popoverTriggers } from './components/ControlPopover.svelte';
   import ReplayDetails from './components/ReplayDetails.svelte';
   import type { PanelState } from './components/control-panel';
   import type { ActivityOverview } from './activity-overview';
@@ -1561,14 +1562,23 @@
     flex: 1;
     flex-wrap: wrap;
   }
-  .rr-controller__actions > :global(.rr-toolbar__control),
+  .rr-controller__actions > :global(.rr-toolbar__control[data-rr-panel='details']),
   .rr-graph-toggle {
-    min-height: 28px;
-    border: 1px solid currentColor;
-    border-radius: 4px;
-    background: var(--rr-surface, #fff);
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 32px;
+    height: 32px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
     color: var(--rr-text, #11103e);
-    font: inherit;
+    cursor: pointer;
+  }
+  .rr-controller__actions > :global(.rr-toolbar__control[data-rr-panel='details']:is(:hover, .active)),
+  .rr-graph-toggle:is(:hover, [aria-pressed='true']) {
+    background: var(--rr-accent-soft, #e0e1fe);
   }
   .rr-controller__actions :is(button, input):focus-visible,
   .rr-controller__actions > :global(button:focus-visible) {
@@ -1741,6 +1751,9 @@
         {kindSwitches}
         chapters={toolbarChapters}
         {currentChapter}
+        canPinGraph={graph.kind === 'visible'}
+        graphPinned={graphVisibility === 'shown'}
+        on:pin-graph={({ detail }) => (graphVisibility = detail ? 'shown' : 'auto')}
         speed={replaySpeed}
         {speedOption}
         captions={showCaptions}
@@ -1882,14 +1895,20 @@
       </button>
     </div>
     {/if}
-    {#if graph.kind === 'visible'}
+    {#if graph.kind === 'visible' && (toolbar.kind === 'classic' || controlVisibility.activityGraph === false)}
       <button class="rr-graph-toggle" type="button" bind:this={graphToggle}
-        aria-pressed={graphVisibility === 'shown'} on:click={toggleGraph}>Activity graph</button>
+        aria-label="Activity graph" title="Activity graph"
+        aria-pressed={graphVisibility === 'shown'} on:click={toggleGraph}>
+        <ControlIcon {icons} name="activityGraph" />
+      </button>
     {/if}
     {#if timeline.hasCaptions || displayMarkers.length || idleRanges.length || activityPanel || canCreateSelection}
       <ControlPopover label="Replay details" icon="details" container={playerElement}
         bind:active={detailsPanel} hoverToOpen={false}>
-        <span slot="trigger">Details</span>
+        <svg slot="trigger" width="18" height="18" viewBox="0 0 24 24" fill="none"
+          stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true">
+          <path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01" />
+        </svg>
         {#if detailsPanel.kind === 'pinned'}
           <ReplayDetails captions={detailsCaptions} markers={detailsMarkers}
             activity={detailsActivity} idle={idleRanges}
@@ -1985,7 +2004,10 @@
             visibility={graphVisibility}
             on:dismiss={({ detail }) => {
               if (graphVisibility === 'shown') graphVisibility = 'hidden';
-              if (detail) graphToggle?.focus();
+              if (detail) {
+                const trigger = graphToggle ?? (controls && popoverTriggers(controls, 'activityGraph')[0]);
+                (trigger ?? progressSlider)?.focus();
+              }
             }}
             seekable={!live}
             preview={seekPreview}

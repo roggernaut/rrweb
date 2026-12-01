@@ -190,11 +190,11 @@
   on:pointermove={track} on:pointerleave={() => preview && dispatch('preview', { kind: 'cleared' })}>
   <svg aria-hidden="true" viewBox="0 0 1000 110" preserveAspectRatio="none">
     {#each bands as band, i}
-      {#if band.kind === 'drawable'}<path data-layer={ACTIVITY_LAYERS[i]} d={band.path} style:fill={["#56677d", "#2d4a63", "#15293f"][i]} stroke="#fff" stroke-width="1" vector-effect="non-scaling-stroke" />{/if}
+      {#if band.kind === 'drawable'}<path data-layer={ACTIVITY_LAYERS[i]} d={band.path} style:fill="var(--rr-text, #262957)" fill-opacity={[0.17,0.36,0.65][i]} vector-effect="non-scaling-stroke" />{/if}
     {/each}
     {#if layers.clicks && !icons.click}
       {#each marks as mark}
-        <line data-layer="clicks" x1={1000*mark.from} x2={1000*mark.to+0.001} y1="106" y2="106" style:stroke="#242276" stroke-width="4" stroke-linecap="round" vector-effect="non-scaling-stroke" />
+        <line data-layer="clicks" x1={1000*mark.from} x2={1000*mark.to+0.001} y1="106" y2="106" style:stroke="var(--rr-text, #242276)" stroke-width="4" stroke-linecap="round" vector-effect="non-scaling-stroke" />
       {/each}
     {/if}
     {#if interaction.kind !== 'none'}
@@ -237,12 +237,28 @@
     content: '';
     position: absolute;
     inset: 0 calc(-1 * var(--rr-timeline-inset, 0px));
-    background: #fff;
+    background: linear-gradient(
+      transparent,
+      color-mix(in srgb, var(--rr-surface, #fff) 92%, transparent)
+    );
     pointer-events: none;
   }
   .rr-activity > svg {position:relative;display:block;width:100%;height:100%;}
   /* Align the icons with the click lane at SVG coordinate 106. */
-  .rr-activity__icon {position:absolute;bottom:calc(100% * 4 / 110);display:flex;transform:translate(-50%, 50%);pointer-events:none;color:#262957;}
+  .rr-activity__icon {position:absolute;bottom:calc(100% * 4 / 110);display:flex;transform:translate(-50%, 50%);pointer-events:none;color:var(--rr-text, #262957);}
   .rr-activity__dot {display:block;box-sizing:border-box;width:7px;height:7px;border-radius:50%;border:1.5px solid currentColor;background:var(--rr-surface, #fff);}
+  @media (prefers-contrast: more), (forced-colors: active) {
+    .rr-activity::before { background: var(--rr-surface, #fff); }
+    .rr-activity path[data-layer] {
+      fill-opacity: 1;
+      stroke: var(--rr-surface, #fff);
+      stroke-width: 1;
+    }
+  }
+  @media (forced-colors: active) {
+    .rr-activity::before { background: Canvas; }
+    .rr-activity path[data-layer] { fill: CanvasText !important; stroke: Canvas; }
+    .rr-activity line[data-layer] { stroke: CanvasText !important; }
+  }
   @media (prefers-reduced-motion:reduce){.rr-activity{transition:none;}}
 </style>

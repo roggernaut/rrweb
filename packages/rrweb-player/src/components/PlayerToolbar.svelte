@@ -51,6 +51,8 @@
   export let skipInactive: boolean;
   export let hasActivity = false;
   export let activityVisible = true;
+  export let canPinGraph = false;
+  export let graphPinned = false;
   export let layers = {
     inputs: true,
     scroll: true,
@@ -450,6 +452,20 @@
         /></label
       >
       {#if activityVisible}
+        {#if canPinGraph}
+          <label for={switchId + '-pin-graph'} class="rr-setting">
+            <span>Keep graph visible</span>
+            <ToolbarSwitch
+              id={switchId + '-pin-graph'}
+              label="Keep graph visible"
+              checked={graphPinned}
+              on:change={(event) => {
+                if (event.target instanceof HTMLInputElement)
+                  dispatch('pin-graph', event.target.checked);
+              }}
+            />
+          </label>
+        {/if}
         <div class="rr-layer-list">
           {#each legend.filter(([key]) => allowedLayers.includes(key)) as [key, label, opacity]}
             <label for={`${switchId}-${key}`} class="rr-layer-row">

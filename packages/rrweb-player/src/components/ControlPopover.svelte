@@ -165,6 +165,7 @@
   bind:this={trigger}
   on:pointerdown={markInside}
   aria-label={accessibleName}
+  title={icon === 'details' ? accessibleName : undefined}
   data-rr-panel={icon}
   aria-haspopup="dialog"
   aria-expanded={open}
