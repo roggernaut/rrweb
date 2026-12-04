@@ -6,7 +6,7 @@ and links. This markdown is the research notes behind the board.
 
 A snapshot proposal for restarting pull-request and issue intake on
 rrweb-io/rrweb. First taken 2026-09-03 and refreshed 2026-10-23 and
-2026-11-06 from public GitHub read-only APIs. The board reflects 2026-11-06.
+2026-11-06 and 2026-12-04 from public GitHub read-only APIs. The board reflects 2026-12-04.
 Sections below the changelog are the original 2026-09-03 research; where they
 disagree with the board, the board wins.
 This is a working document, not a decision log: buckets can change after
@@ -17,12 +17,11 @@ written as plain numbers, not tracker URLs, so this file does not create
 GitHub cross-references. Look them up under the project's Pull requests
 or Issues tabs.
 
-- Open PRs: **148** (24 drafts). Oldest: 2020-08 (294). Newest: 2026-11-06 (2006).
-  **59 are from core maintainers** (Eoghan 29, Justin 29, Yun 1); the other 89 are community.
-- Open issues: **286**. Oldest: 2019-07 (88). Newest: 2026-09-15 (1942).
-- Upstream `main` HEAD at refresh: `b74d40f3` (the 2000 dependency bump; snapshot taken the afternoon of 2026-11-06).
-  rrweb 2.2.0 shipped on 2026-10-24 with the 1971 teardown work; the 2.2.1
-  release PR (1981) is open.
+- Open PRs: **176** (26 drafts). Oldest: 2020-08 (294). Newest: 2026-12-04 (2061).
+  **60 are from core maintainers** (Justin 31, Eoghan 28, Yun 1); the other 116 are community.
+- Open issues: **290**. Oldest: 2019-07 (88). Newest: 2026-12-01 (2054).
+- Upstream `main` HEAD at refresh: `74cdc8c8` (the 1841 changelog backfill, merged during the 2026-12-04 triage session).
+  rrweb 2.3.1 shipped on 2026-12-01; the 2.3.2 release PR (2061) is open.
 - This repository also contains privacy-at-capture work that is ahead of
   upstream `main`. Several open masking PRs overlap that work; they should
   not be merged as parallel APIs.
@@ -41,6 +40,45 @@ bounce the rest with a short explanation**. The two already-approved PRs
 can merge as soon as someone presses the button.
 
 ---
+
+## Since 2026-11-06
+
+Four weeks, refreshed during the 2026-12-04 triage session. The scheduled
+run of 2026-11-19 failed on a GitHub API error and the board stayed on the
+2026-11-06 snapshot until now. The queue grew from 148 to 176 open PRs: five
+closed, 33 opened.
+
+**Merged:** 1981 (11-06, Version Packages 2.2.1), 1995 (11-10, rrdom scroll
+reset), 1987 (12-04, StyleSheetMirror leak). 2016 and 2031 opened and merged
+inside the period and were never on the board.
+
+**Closed without merge:** 2005 (11-25, Dependabot, reopened as 2036), 1784
+(12-01, postcss out of the record bundle). Issue 1116 closed as duplicate.
+
+**New, Adopt (12):** small tested fixes with no review yet: 2060 (escaped
+:hover), 2055 (tainted canvas, issue 2054), 2053 (blocked canvas setters,
+issue 2007, privacy), 2046 (text-size-adjust), 2035 (canvas mutation order;
+Eoghan's changeset suggestion pending), 2033 (network timing, issue 2029),
+2027 (style diff under CSP), 2026 (absolutifyURLs, issue 2025), 2024 (rrdom
+out of the recorder), 2014 and 2013 (dead code).
+
+**New, Review (10):** 2061 (Version Packages 2.3.2), 2059 (Eoghan, freezePage
+resume signal), 2057 (Snyk react-router 7), 2050 (ripple click), 2049
+(captionStyle), 2048 (Justin's docs draft), 2037 with 2044 and 2045 stacked
+on its branch (skip inactive), 2034 (WebGPU sampling), 2030 (drakonen's
+playground), 2019 (drakonen's strong input masking, the privacy policy work).
+
+**New, Discuss (8):** the player series 2039 to 2043 (features namespace and
+canary question), 2058 (Svelte 5 for the player, which collides with that
+series), 2017 (web extension Cloud mode; permission model), 2008 (keydown
+plugin).
+
+**New, Clean-up (1):** 2052 (var() shorthands; author found a stale-mask
+case and owes the fix). **New, Reject (1):** 2036 (Dependabot).
+
+**Moved:** 1861 to Merge now (kevinvandijk approved 12-03 after Justin's
+fixes). 1954 stays Clean-up with a new ask: Eoghan wants a canary build
+first (11-24). 1322 now points at 2052. 2006 has sat unreviewed since 11-06.
 
 ## Later on 2026-11-06
 
