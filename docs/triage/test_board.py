@@ -57,6 +57,16 @@ class BoardTest(unittest.TestCase):
         html = board.OUT_HTML.read_text()
         self.assertNotIn("{{PREVIOUS_DATE}}", html)
 
+    def test_security_rows(self):
+        """The Security pill is the team's security section: it must not come up empty,
+        and a PR or issue labelled security upstream is always in it."""
+        tagged = {(i["kind"], i["id"]) for i in self.items if "security" in i["tags"]}
+        self.assertTrue(any(kind == "pr" for kind, _ in tagged))
+        for kind in ("pr", "issue"):
+            for raw in self.snapshot[kind]:
+                if "security" in board.upstream_labels(raw):
+                    self.assertIn((kind, raw["number"]), tagged)
+
     def test_every_triage_and_tag_has_a_label(self):
         for item in self.items:
             self.assertIn(item["triage"], board.TRIAGE_LABEL, item["id"])

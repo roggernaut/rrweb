@@ -63,6 +63,11 @@ function openBoard({ storage = memoryStorage(), claude } = {}) {
   assert.equal(b.rows(), count('(i) => i.triage === "discuss" && i.change'));
   b.run('state.narrow.add("privacy"); render()');
   assert.equal(b.rows(), count('(i) => i.triage === "discuss" && i.change && i.tags.includes("strengthens-privacy")'));
+  // Security is a section of its own: every row flagged security, whatever its bucket.
+  b.run('state.buckets.clear(); state.narrow = new Set(["security"]); render()');
+  assert.equal(b.rows(), count('(i) => i.tags.includes("security")'));
+  assert.ok(b.rows() > 0, "the Security pill must list something");
+  assert.equal((b.elements.board.innerHTML.match(/class="tag security"/g) || []).length, b.rows());
   b.run('state.buckets.clear(); state.narrow = new Set(["changed"]); render()');
   assert.equal(b.rows(), count("(i) => i.change"));
   assert.ok(b.rows() > 0, "the refresh must leave some rows new or moved");

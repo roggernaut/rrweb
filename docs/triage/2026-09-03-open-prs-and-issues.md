@@ -41,6 +41,21 @@ can merge as soon as someone presses the button.
 
 ---
 
+## Later on 2026-12-04: security section
+
+Eoghan asked during the triage session for a place to see the
+security-related items together. The board has a **Security** pill for it,
+fed by a new `security` flag (see the flag legend) and by the upstream
+`security` label.
+
+- PRs (10): 2057, 2036, 2027, 1996, 1991, 1936, 1800, 1766, 1679, 1256.
+- Issues (8): 1913, 1699, 1680, 1528, 1190, 816, 443, 423.
+- Issues 1190 and 443 had no row and now have one (Discuss with the
+  cross-origin iframe decision, and Review with PR 1766).
+- Six of the ten PRs and two of the issues are one decision: which origin
+  model cross-origin iframe recording takes (1991, 1800, 1679, 1256, 1996,
+  1936; issues 1680 and 1190).
+
 ## Since 2026-11-06
 
 Four weeks, refreshed during the 2026-12-04 triage session. The scheduled
@@ -334,6 +349,7 @@ happens to mention `canvas` or `plugin`.
 | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Impacts privacy**     | Changes what gets recorded, who can receive it, or how replay executes untrusted data. Can expand collection, punch through a previous isolation boundary, or change the masking contract.                                                  |
 | **Strengthens privacy** | Closes a leak, tightens masking/blocking, or reduces exfil / XSS surface.                                                                                                                                                                   |
+| **Security**            | A security concern is the reason the item exists: script execution in replay, the origin boundary of cross-origin iframe recording, running under a strict CSP or Trusted Types, or a dependency with a published advisory. What gets captured is privacy, not security. |
 | **Commercial value**    | Helps session-replay products, rrweb Cloud, the Chrome extension, heatmaps, assets, scale, or enterprise compliance. Privacy work is commercially valuable when it is what vendors need to ship.                                            |
 | **Waiting on review**   | Non-draft PR whose GitHub `reviewDecision` is `REVIEW_REQUIRED` (or empty) and no core-maintainer approve or request-changes exists. Distinct from **changes requested**, where a maintainer already looked and the author owes a revision. |
 

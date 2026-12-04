@@ -107,9 +107,10 @@ with changes requested upstream must have a hand-written `message=`.
 | `cleanup` | Plausible, but the author owes a rebase, test or change first. |
 | `reject` | Duplicate, superseded, out of scope, or a maintainer leans wontfix. |
 
-The flags (`strengthens-privacy`, `impacts-privacy`, `commercial`) are
-defined in the notes file. Add them only where the flag is the point of the
-change.
+The flags (`strengthens-privacy`, `impacts-privacy`, `security`,
+`commercial`) are defined in the notes file. Add them only where the flag is
+the point of the change. `security` feeds the **Security** pill, the team's
+security section, and is also set by the upstream `security` label.
 
 #### Writing a row
 
