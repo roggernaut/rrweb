@@ -922,7 +922,6 @@ export class Replayer {
   };
 
   public enableInteract() {
-    this.iframe.inert = false;
     this.iframe.removeAttribute('aria-hidden');
     this.iframe.removeAttribute('tabindex');
     this.iframe.setAttribute('scrolling', 'auto');
@@ -930,7 +929,6 @@ export class Replayer {
   }
 
   public disableInteract() {
-    this.iframe.inert = true;
     this.iframe.setAttribute('aria-hidden', 'true');
     this.iframe.tabIndex = -1;
     this.iframe.setAttribute('scrolling', 'no');
