@@ -16,6 +16,7 @@ import datetime
 import json
 import subprocess
 import sys
+import time
 from pathlib import Path
 
 import build_board as board
@@ -26,7 +27,15 @@ ISSUE_FIELDS = "number,title,url,author,assignees,createdAt,updatedAt,labels"
 
 
 def gh_json(*args: str):
-    return json.loads(subprocess.check_output(["gh", *args], text=True))
+    """Run gh and parse its JSON. GitHub's API answers 502 now and then (it
+    cost the 2026-11-19 scheduled run), so try three times before giving up."""
+    for attempt in range(3):
+        try:
+            return json.loads(subprocess.check_output(["gh", *args], text=True))
+        except subprocess.CalledProcessError:
+            if attempt == 2:
+                raise
+            time.sleep(20 * (attempt + 1))
 
 
 def graphql(fields: dict[str, str]) -> dict:

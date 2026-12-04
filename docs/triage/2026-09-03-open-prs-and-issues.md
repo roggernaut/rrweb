@@ -17,8 +17,8 @@ written as plain numbers, not tracker URLs, so this file does not create
 GitHub cross-references. Look them up under the project's Pull requests
 or Issues tabs.
 
-- Open PRs: **176** (26 drafts). Oldest: 2020-08 (294). Newest: 2026-12-04 (2061).
-  **60 are from core maintainers** (Justin 31, Eoghan 28, Yun 1); the other 116 are community.
+- Open PRs: **175** (26 drafts). Oldest: 2020-08 (294). Newest: 2026-12-04 (2061).
+  **60 are from core maintainers** (Justin 31, Eoghan 28, Yun 1); the other 115 are community.
 - Open issues: **290**. Oldest: 2019-07 (88). Newest: 2026-12-01 (2054).
 - Upstream `main` HEAD at refresh: `74cdc8c8` (the 1841 changelog backfill, merged during the 2026-12-04 triage session).
   rrweb 2.3.1 shipped on 2026-12-01; the 2.3.2 release PR (2061) is open.
@@ -45,11 +45,12 @@ can merge as soon as someone presses the button.
 
 Four weeks, refreshed during the 2026-12-04 triage session. The scheduled
 run of 2026-11-19 failed on a GitHub API error and the board stayed on the
-2026-11-06 snapshot until now. The queue grew from 148 to 176 open PRs: five
+2026-11-06 snapshot until now. The queue grew from 148 to 175 open PRs: six
 closed, 33 opened.
 
 **Merged:** 1981 (11-06, Version Packages 2.2.1), 1995 (11-10, rrdom scroll
-reset), 1987 (12-04, StyleSheetMirror leak). 2016 and 2031 opened and merged
+reset), 1987 (12-04, StyleSheetMirror leak), 1841 (12-04, changelog backfill, merged
+during the session). 2016 and 2031 opened and merged
 inside the period and were never on the board.
 
 **Closed without merge:** 2005 (11-25, Dependabot, reopened as 2036), 1784
