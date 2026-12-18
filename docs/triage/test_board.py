@@ -67,6 +67,14 @@ class BoardTest(unittest.TestCase):
                 if "security" in board.upstream_labels(raw):
                     self.assertIn((kind, raw["number"]), tagged)
 
+    def test_close_rows_say_close(self):
+        """Close is the list a maintainer can work through closing; a row whose
+        next step is anything else belongs in another bucket."""
+        closes = [i for i in self.items if i["triage"] == "close"]
+        self.assertTrue(closes)
+        for item in closes:
+            self.assertRegex(item["next"].lower(), r"\bclose\b", (item["kind"], item["id"]))
+
     def test_every_triage_and_tag_has_a_label(self):
         for item in self.items:
             self.assertIn(item["triage"], board.TRIAGE_LABEL, item["id"])

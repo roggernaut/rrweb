@@ -41,6 +41,23 @@ can merge as soon as someone presses the button.
 
 ---
 
+## Later on 2026-12-18: Close bucket
+
+Added during the triage meeting: a **Close** bucket for items a maintainer
+can close without a decision on merit. Until now those sat in Reject next to
+the real declines.
+
+- Close, PRs (28): 2044, 2036, 1963, 1879, 1798, 1768, 1726, 1709, 1688,
+  1653, 1610, 1534, 1477, 1466, 1462, 1448, 1416, 1413, 1302, 1300, 1256,
+  1235, 1046, 1015, 863, 724, 549, 389.
+- Close, issues (3): 1778, 1664 and 1420, the 2.0 schedule duplicates of
+  1671, moved from Discuss.
+- Reject keeps the declines: PRs 1873, 1722, 1681, 1616 and issues 1878,
+  1801, 1606, 1048.
+- The 27 PRs that only changed label carry no "moved" badge:
+  `previous-buckets.json` was relabelled for them. 2044 and the three issues
+  keep theirs.
+
 ## Since 2026-12-04
 
 Two weeks, refreshed by hand on the morning of the 2026-12-18 triage
@@ -381,7 +398,8 @@ over on first load.
 | **Review individually**     | Real bugfix or focused feature. Needs a maintainer to read the code, not a strategy meeting.                                           | Assign one reviewer.                                        |
 | **Discuss in team**         | API, privacy contract, security model, 2.x/3.x, plugins, large refactors, competing designs.                                           | Agenda item. Do not merge from the issue thread.            |
 | **Request clean-up**        | Direction is plausible, but rebase / tests / changeset / split / conflict resolution is required before review is worth anyone’s time. | Comment template below. Close if no reply in 14 days.       |
-| **Reject with explanation** | Duplicate, superseded, stale lockfile, out of scope, or the wrong approach.                                                            | Close with the reason. Offer the alternative if one exists. |
+| **Close** | Nothing left to decide on merit: superseded by merged or open work, already landed, a duplicate, a stale maintainer draft, or abandoned by its author. | Close with a pointer to what replaced it. |
+| **Reject with explanation** | Declined on merit: out of scope, the wrong approach, or a maintainer leans wontfix. | Close with the reason. Offer the alternative if one exists. |
 
 `BEHIND` / `DIRTY` in GitHub is not by itself a reject. Almost everything is
 behind because intake stopped. Use the bucket for _substance_; use clean-up

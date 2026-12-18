@@ -105,7 +105,8 @@ with changes requested upstream must have a hand-written `message=`.
 | `review` | A real fix or focused feature that needs one reviewer. |
 | `discuss` | Privacy, security, API or product direction. Needs the team. |
 | `cleanup` | Plausible, but the author owes a rebase, test or change first. |
-| `reject` | Duplicate, superseded, out of scope, or a maintainer leans wontfix. |
+| `close` | Nothing left to decide: superseded, already landed, a duplicate, or abandoned. A maintainer can close it with a pointer. The next step says "close". |
+| `reject` | Declined on merit: out of scope, the wrong approach, or a maintainer leans wontfix. |
 
 The flags (`strengthens-privacy`, `impacts-privacy`, `security`,
 `commercial`) are defined in the notes file. Add them only where the flag is
@@ -121,7 +122,7 @@ security section, and is also set by the upstream `security` label.
 - `message`: the comment the team can paste on GitHub. The generator writes
   one from the bucket, and it is wrong in three known cases. Write `message=`
   by hand when:
-  - a `reject` row has `related=` items that are not replacements (the
+  - a `close` or `reject` row has `related=` items that are not replacements (the
     generated text says "Closing in favor of" the first one)
   - an `adopt` issue's fix already merged (the generated text says the fix is
     still queued)
