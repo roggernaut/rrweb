@@ -6,7 +6,7 @@ and links. This markdown is the research notes behind the board.
 
 A snapshot proposal for restarting pull-request and issue intake on
 rrweb-io/rrweb. First taken 2026-09-03 and refreshed 2026-10-23 and
-2026-11-06 and 2026-12-04 from public GitHub read-only APIs. The board reflects 2026-12-04.
+2026-11-06, 2026-12-04 and 2026-12-18 from public GitHub read-only APIs. The board reflects 2026-12-18.
 Sections below the changelog are the original 2026-09-03 research; where they
 disagree with the board, the board wins.
 This is a working document, not a decision log: buckets can change after
@@ -17,20 +17,20 @@ written as plain numbers, not tracker URLs, so this file does not create
 GitHub cross-references. Look them up under the project's Pull requests
 or Issues tabs.
 
-- Open PRs: **175** (26 drafts). Oldest: 2020-08 (294). Newest: 2026-12-04 (2061).
-  **60 are from core maintainers** (Justin 31, Eoghan 28, Yun 1); the other 115 are community.
-- Open issues: **290**. Oldest: 2019-07 (88). Newest: 2026-12-01 (2054).
-- Upstream `main` HEAD at refresh: `74cdc8c8` (the 1841 changelog backfill, merged during the 2026-12-04 triage session).
-  rrweb 2.3.1 shipped on 2026-12-01; the 2.3.2 release PR (2061) is open.
+- Open PRs: **177** (28 drafts). Oldest: 2020-08 (294). Newest: 2026-12-15 (2086).
+  **60 are from core maintainers** (Justin 30, Eoghan 29, Yun 1); the other 117 are community.
+- Open issues: **285**. Oldest: 2019-07 (88). Newest: 2026-12-01 (2054).
+- Upstream `main` HEAD at refresh: `ec5822da` (TouchCancel on pointercancel, 2001).
+  rrweb 2.4.0 shipped on 2026-12-07; the 2.4.1 release PR (2081) is open.
 - This repository also contains privacy-at-capture work that is ahead of
   upstream `main`. Several open masking PRs overlap that work; they should
   not be merged as parallel APIs.
 - A second pass over 62 older PRs tightened duplicates and already-fixed
   patches (CSS crash 1735, media-target cluster, asset draft 1239, etc.).
 - Most of the queue is waiting on review, not on authors. GitHub
-  `reviewDecision` on 2026-11-06: **125 REVIEW_REQUIRED**, 17
-  CHANGES_REQUESTED, 9 APPROVED and still open, 3 with no decision.
-  Branch protection requires a human review. 83 PRs still share an
+  `reviewDecision` on 2026-12-18: **141 REVIEW_REQUIRED**, 17
+  CHANGES_REQUESTED, 7 APPROVED and still open, 12 with no decision.
+  Branch protection requires a human review. 66 PRs still share an
   `updatedAt` of 2026-06-08 (a bulk touch, not a review pass).
 
 The queue is years of un-triaged patches plus bugs that never got a
@@ -40,6 +40,53 @@ bounce the rest with a short explanation**. The two already-approved PRs
 can merge as soon as someone presses the button.
 
 ---
+
+## Since 2026-12-04
+
+Two weeks, refreshed by hand on the morning of the 2026-12-18 triage
+meeting: GitHub did not fire the fork's scheduled refresh on 2026-12-17 (it
+has fired none since 2026-11-19).
+
+**Merged (13):** 2061 (the 2.4.0 release, 2026-12-07), 2046, 2033, 2027,
+2024, 2004, 2002, 2001, 1974, 1965, 1861, 1790, 1770. Ten of them merged on
+or the day after the 2026-12-04 session.
+
+**Closed without merge (1):** 1957.
+
+**Issues closed (5):** 2029, 1919, 1627, 1315, 816, each by its PR.
+
+**New PRs (16), no new issues:**
+
+- Adopt (5): 2086, 2085, 2084, 2082, 2062.
+- Review (8): 2081 (the 2.4.1 release PR), 2077, 2076, 2075, 2074, 2072,
+  2068, 2067. 2075 is a regression in the current release: replay throws
+  in Firefox 140 ESR.
+- Discuss (3): 2083 (the Cloud CLI and agent skill, 112 files), 2078
+  (browser and device metadata), 2073 (marker editing).
+
+**Moved:**
+
+- To Merge now (5): 2059 and 1907 (drakonen approved 2026-12-08), 2053,
+  2055 and 2035 (Justin approved 2026-12-04; 2055 and 2035 only fail the
+  Format Check). 1744 has been in Merge now since 2026-12-04.
+- 1691 Adopt to Clean-up: Eoghan narrowed the fix in pendo-io/rrweb#117 and
+  the author has to merge it.
+- 1972 Review to Clean-up: conflicts, failing checks, still no changeset.
+- 1732 Adopt to Clean-up: Eoghan questioned the sponsor list.
+- 2044 Review to Reject and 2045 Review to Clean-up: Eoghan's 2074 replaces
+  2044.
+- Issue 1816 Review to Adopt: PR 2086 fixes it.
+
+**Player series:** restacked on Svelte 5. The order is now 2058, 2039,
+2040, then 2041 and 2043, with 1954 on top of 2041 and 2073 on top of 1954.
+2042 is back in draft. Nothing in the stack has a maintainer review.
+
+**Assignments since the session:** kevinvandijk has 2060, 2026, 1733 and
+1744; none has moved. Justin has 2055, 2053 and issue 2054.
+
+**Security:** 2027 merged and issue 816 closed. New in the section: 2076
+(Snyk, fflate in packer) and 2075 (the rebuild guard in Firefox 140). The
+Security pill now lists 11 PRs and 7 issues.
 
 ## Later on 2026-12-04: security section
 
