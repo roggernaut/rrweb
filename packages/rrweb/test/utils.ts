@@ -321,16 +321,15 @@ export async function assertSnapshot(
   expect(snapshots).toBeDefined();
 
   if (useOwnFile) {
-    // e.g. 'mutation.test.ts > mutation > add elements at once'
-    const longFname = expect.getState().currentTestName.split('/').pop();
-    const file = longFname.split(' > ')[0].replace('.test.ts', '');
+    const { testPath, currentTestName } = expect.getState();
+    const file = path.basename(testPath, '.test.ts');
     if (typeof useOwnFile !== 'string') {
-      useOwnFile = longFname.substring(longFname.indexOf(' > ') + 3);
+      useOwnFile = currentTestName;
     }
     useOwnFile = useOwnFile.replace(/ > /g, '.').replace(/\s/g, '-');
 
     const fname = `./__${file}.snapshots__/${useOwnFile}.json`;
-    expect(stringifySnapshots(snapshots)).toMatchFileSnapshot(fname);
+    await expect(stringifySnapshots(snapshots)).toMatchFileSnapshot(fname);
   } else {
     expect(stringifySnapshots(snapshots)).toMatchSnapshot();
   }
@@ -350,7 +349,12 @@ export async function assertDomSnapshot(page: puppeteer.Page) {
     format: 'mhtml',
   });
 
-  expect(stringifyDomSnapshot(data)).toMatchSnapshot();
+  // Chromium can serialize the replay iframe's inline style before or after its size.
+  const snapshot = stringifyDomSnapshot(data).replace(
+    /^( +style="display: inherit; pointer-events: none")\n( +width="\d+"\n +height="\d+")$/m,
+    '$2\n$1',
+  );
+  expect(snapshot).toMatchSnapshot();
 }
 
 export function stripBase64(events: eventWithTime[]) {
