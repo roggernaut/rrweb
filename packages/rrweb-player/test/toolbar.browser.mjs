@@ -117,14 +117,14 @@ const routes = new Map([
   ],
   ['/classic', page('', styleOf(dashboard))],
   ['/narrow', page('features:{toolbar:true,jump:{}},width:260,height:200')],
-  ['/wide', page('features:{toolbar:true,jump:{}}')],
+  ['/wide-zoom', page('features:{toolbar:true,jump:{},zoom:{}}')],
   [
     '/download',
     page(
       "features:{toolbar:true,download:{links:[{label:'Video (MP4)',href:'https://example.com/a.mp4',description:'1080p'},{label:'Audio',href:'https://example.com/a.mp3'}]}}",
     ),
   ],
-  ['/all', page('features:{toolbar:true,jump:{},download:{}}')],
+  ['/all', page('features:{toolbar:true,jump:{},zoom:{},download:{}}')],
   [
     '/captions',
     page('features:{toolbar:true}').replace(
@@ -132,11 +132,20 @@ const routes = new Map([
       " { type: 8, timestamp: start+2000, data: {type:'caption',text:'Hello'} },\n { type: 3,",
     ),
   ],
+  // Smaller than the 800x400 recording, so the Zoom panel offers True size.
+  [
+    '/true-size',
+    page('features:{toolbar:true,jump:{},zoom:{}},width:600,height:300'),
+  ],
   [
     '/narrow-download',
     page(
       "features:{toolbar:true,jump:{},download:{links:[1,2,3].map((n)=>({label:'Video '+n,href:'https://example.com/'+n}))}},width:260,height:200",
     ),
+  ],
+  [
+    '/narrow-zoom',
+    page('features:{toolbar:true,jump:{},zoom:{}},width:260,height:200'),
   ],
   ['/tiny', page('features:{toolbar:true,jump:{}},width:160,height:120')],
   // The toolbar sits about 100px from the top of the viewport.
@@ -173,11 +182,14 @@ try {
       await controlOrder(browser);
       await speedPresets(browser);
       await popupRows(browser);
+      await zoomChecks(browser);
       await onePopup(browser);
       await foldedTabOrder(browser);
       await touchKeepsNoHover(browser);
       await overflowMenu(browser);
+      await foldedZoom(browser);
       await changedMarks(browser);
+      await changedMarksAcrossResize(browser);
       await changedMarkInForcedColors(browser);
       await popupPlacement(browser);
       console.log(`${name}: passed`);
@@ -327,7 +339,7 @@ async function themeTokens(browser) {
 // Speed sits with the playback controls, right after the jumps and before
 // the time.
 async function controlOrder(browser) {
-  const tab = await open(browser, '/wide');
+  const tab = await open(browser, '/wide-zoom');
   const order = await tab.locator('.rr-toolbar').evaluate((toolbar) =>
     [...toolbar.children]
       .filter((el) => el.getBoundingClientRect().width > 0)
@@ -567,6 +579,39 @@ async function popupPlacement(browser) {
   await tab.close();
 }
 
+// Folded into the More menu, zoom opens from it, and its keyboard shortcut
+// lights the More button since the zoom button is hidden.
+async function foldedZoom(browser) {
+  const tab = await open(browser, '/narrow-zoom');
+  const more = tab.locator('button[data-rr-panel="more"]');
+  await more.waitFor();
+  await tab.locator('.rr-player').focus();
+  await tab.keyboard.press('=');
+  assert.ok(
+    await more.evaluate((button) => button.getAnimations().length > 0),
+    'the zoom shortcut did not light the More button',
+  );
+  await more.click();
+  await tab
+    .getByRole('dialog', { name: 'More replay controls' })
+    .getByRole('button', { name: 'Zoom' })
+    .click();
+  await tab.getByRole('dialog', { name: 'Zoom' }).waitFor();
+  // The zoom key above left Fit, so More and the zoom row are marked.
+  assert.equal(
+    await more.evaluate(
+      (button) => getComputedStyle(button, '::after').content,
+    ),
+    '""',
+  );
+  await more.click();
+  assert.match(
+    await tab.locator('[data-rr-overflow-panel="zoom"]').innerText(),
+    /Zoom\s*119%/,
+  );
+  await tab.close();
+}
+
 // A speed away from 1× marks its button with the accent and a dot, and
 // once speed folds into the More menu, the More button and its row.
 async function changedMarks(browser) {
@@ -596,6 +641,67 @@ async function changedMarks(browser) {
   await more.click();
   const row = tab.locator('[data-rr-overflow-panel="speed"]');
   assert.match(await row.innerText(), /Playback speed\s*2×/);
+  await tab.close();
+}
+
+// One player keeps its marks as the toolbar folds and unfolds: More stays
+// marked while any folded setting is away from its default.
+async function changedMarksAcrossResize(browser) {
+  const tab = await open(browser, '/wide-zoom');
+  const marked = (selector) =>
+    tab
+      .locator(selector)
+      .evaluate((element) => element.hasAttribute('data-rr-changed'));
+  const speed = '.rr-toolbar__control[data-rr-panel="speed"]';
+  const zoom = '.rr-toolbar__control[data-rr-panel="zoom"]';
+  const more = 'button[data-rr-panel="more"]';
+  await tab.evaluate(() => {
+    window.player.setSpeed(2);
+    window.player.setZoom(1.5);
+  });
+  assert.ok(await marked(speed));
+  assert.ok(await marked(zoom));
+  await tab.evaluate(() => window.player.$set({ width: 260, height: 200 }));
+  await tab.locator(more).waitFor();
+  assert.ok(await marked(more));
+  await tab.evaluate(() => window.player.setSpeed(1));
+  assert.ok(
+    await marked(more),
+    'More lost its mark while zoom is still changed',
+  );
+  await tab.evaluate(() => window.player.trueSize());
+  await tab.locator(more).click();
+  assert.match(
+    await tab.locator('[data-rr-overflow-panel="zoom"]').innerText(),
+    /Zoom\s*True size · \d+%/,
+  );
+  await tab.keyboard.press('Escape');
+  await tab.evaluate(() => window.player.fit());
+  await tab.waitForFunction(
+    (selector) =>
+      !document.querySelector(selector)?.hasAttribute('data-rr-changed'),
+    more,
+  );
+  await tab.evaluate(() => {
+    window.player.setSpeed(2);
+    window.player.setZoom(1.5);
+  });
+  await tab.evaluate(() => window.player.$set({ width: 800, height: 400 }));
+  await tab.locator(more).waitFor({ state: 'detached' });
+  assert.ok(await marked(speed));
+  assert.ok(await marked(zoom), 'zoom lost its mark when the toolbar unfolded');
+  assert.equal(
+    await tab
+      .locator(zoom)
+      .evaluate(
+        (button) =>
+          button
+            .getRootNode()
+            .getElementById(button.getAttribute('aria-describedby'))
+            ?.textContent,
+      ),
+    '150%',
+  );
   await tab.close();
 }
 
@@ -646,15 +752,48 @@ async function popupRows(browser) {
   };
   await check('/dashboard', 'speed', 5);
   await check('/captions', 'settings', 2);
+  await check('/true-size', 'zoom', 3, 1);
   await check('/download', 'download', 3);
-  await check('/narrow', 'more', 2, 1);
+  await check('/narrow-zoom', 'more', 3, 1);
+}
+
+// The visible check follows the chosen zoom row.
+async function zoomChecks(browser) {
+  const tab = await open(browser, '/true-size');
+  await tab.locator('button[data-rr-panel="zoom"]').click();
+  const checked = () =>
+    tab
+      .locator('.rr-option')
+      .evaluateAll((rows) =>
+        rows
+          .filter((row) =>
+            row
+              .querySelector('.rr-option__check')
+              .checkVisibility({ visibilityProperty: true }),
+          )
+          .map((row) => row.textContent.trim()),
+      );
+  assert.deepEqual(await checked(), ['Fit to screen']);
+  const slider = await tab
+    .locator('.rr-control-panel .rr-control-range')
+    .boundingBox();
+  const list = await tab.locator('.rr-options').boundingBox();
+  assert.ok(
+    list.y >= slider.y + slider.height,
+    'the zoom rows are not under the slider',
+  );
+  await tab.getByRole('button', { name: /^True size \d+%$/ }).click();
+  assert.match((await checked()).join(), /^True size \d+%$/);
+  await tab.getByRole('button', { name: 'Fit to screen' }).click();
+  assert.deepEqual(await checked(), ['Fit to screen']);
+  await tab.close();
 }
 
 // The toolbar shows one popup at a time. Moving the pointer to the next control
 // swaps a popup the pointer opened, and leaves one opened on purpose alone.
 async function onePopup(browser) {
   const tab = await open(browser, '/all');
-  await assertOnePopup(tab, ['speed', 'time', 'settings', 'download']);
+  await assertOnePopup(tab, ['speed', 'time', 'zoom', 'settings', 'download']);
   const trigger = (name) => popupTrigger(tab, name);
   const shown = () => shownPopups(tab);
   // Clicked open, a panel stays while the pointer visits the time.
@@ -711,8 +850,9 @@ async function foldedTabOrder(browser) {
   // Safari's Tab skips buttons unless Option is held.
   const key = browser.browserType().name() === 'webkit' ? 'Alt+Tab' : 'Tab';
   for (const [path, icon, last] of [
-    // The speed panel comes before the More button in the page, download after.
+    // The speed panel comes before the More button in the page, the rest after.
     ['/narrow', 'speed', '.rr-option'],
+    ['/narrow-zoom', 'zoom', 'input[type="checkbox"]'],
     ['/narrow-download', 'download', 'a'],
   ]) {
     const tab = await open(browser, path);
@@ -799,7 +939,7 @@ async function touchKeepsNoHover(browser) {
     hasTouch: true,
     isMobile: true,
   });
-  const tab = await open(context, '/wide');
+  const tab = await open(context, '/wide-zoom');
   assert.ok(await tab.evaluate(() => matchMedia('(hover: none)').matches));
   const background = (target) =>
     target.evaluate((element) => getComputedStyle(element).backgroundColor);

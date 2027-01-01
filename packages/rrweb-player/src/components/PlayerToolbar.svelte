@@ -16,7 +16,9 @@
     PlayerControls,
     PlayerIcons,
   } from '../features';
+  import { zoomChange } from '../features';
   import { keepSliderKeys, type Panel, type PanelState } from './control-panel';
+  import type ZoomControl from './ZoomControl.svelte';
   import { formatTime } from '../utils';
   export let recordingStartTime: boolean;
   export let jumpButtons: 'off' | 'on';
@@ -40,6 +42,15 @@
   export let hasAnnotations: boolean;
   export let startedAt: number;
   export let recordingTimeZone: string | undefined = undefined;
+  export let maxZoom = 1;
+  export let zoom = 1;
+  export let trueZoom = 1;
+  export let trueSize = false;
+  /** Whether the zoom is where features.zoom.start opened it. */
+  export let zoomAtStart = true;
+  export let trueSizeMark = true;
+  export let followCursor = true;
+  export let zoomControl: typeof ZoomControl | undefined = undefined;
   const dispatch = createEventDispatcher();
   let panel: PanelState = { kind: 'closed' };
   let toolbarElement: HTMLDivElement;
@@ -49,6 +60,7 @@
   // the menu itself.
   const overflowPanels = [
     { icon: 'speed', label: 'Playback speed' },
+    { icon: 'zoom', label: 'Zoom' },
     { icon: 'download', label: 'Download' },
   ] as const;
   let collapsed = false;
@@ -140,6 +152,7 @@
     jump: jumpButtons === 'on' && controls.jump !== false,
     time: controls.time !== false,
     speed: controls.speed !== false,
+    zoom: !!zoomControl && maxZoom > 1 && controls.zoom !== false,
     settings: showReplaySwitches,
     download: controls.download !== false && (download.json || download.links.length > 0),
     fullscreen: controls.fullscreen !== false,
@@ -155,6 +168,7 @@
         : speedText(speed) === speedText(defaultSpeed)
           ? `${speed}×`
           : speedText(speed),
+    zoom: zoomChange(zoom, trueSize, zoomAtStart),
   } as Partial<Record<Panel, string>>;
   $: changedInMore = overflowItems
     .filter(({ icon }) => changed[icon])
@@ -366,6 +380,23 @@
         </div>
       {/if}
     </ControlPopover>
+  {/if}
+  {#if show.zoom && zoomControl}
+    <svelte:component this={zoomControl}
+      {icons}
+      {container}
+      {switchId}
+      {maxZoom}
+      {zoom}
+      {trueZoom}
+      {trueSize}
+      {zoomAtStart}
+      {trueSizeMark}
+      {overflowTrigger}
+      bind:followCursor
+      bind:panel
+      on:zoom
+    />
   {/if}
   {#if show.settings}
   <ControlPopover

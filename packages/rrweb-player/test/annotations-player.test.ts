@@ -1096,7 +1096,9 @@ describe('player transport', () => {
 
     expect(surface.getAttribute('aria-label')).toBe('Live replay');
     expect(surface.disabled).toBe(true);
+    const play = vi.spyOn(player.getReplayer(), 'play');
     surface.click();
+    expect(play).not.toHaveBeenCalled();
     expect(player.getReplayer().service.state.matches('live')).toBe(true);
   });
 
@@ -1170,12 +1172,18 @@ describe('player transport', () => {
 
   it('clears every feature when the host sets features to undefined', async () => {
     const player = await mount({
-      features: { jump: { keyboard: 'player' }, toolbar: true, download: true },
+      features: {
+        jump: { keyboard: 'player' },
+        toolbar: true,
+        download: true,
+        zoom: {},
+      },
     });
     expect(
       target.querySelector('[aria-label="Forward 10 seconds"]'),
     ).not.toBeNull();
     expect(target.querySelector('[aria-label="Download"]')).not.toBeNull();
+    expect(target.querySelector('[aria-label="Zoom"]')).not.toBeNull();
     player.$set({ features: undefined });
     await tick();
     expect(
@@ -1184,6 +1192,7 @@ describe('player transport', () => {
     expect(target.querySelector<HTMLElement>('.rr-player')!.tabIndex).toBe(-1);
     expect(target.querySelector('.rr-player--toolbar')).toBeNull();
     expect(target.querySelector('[aria-label="Download"]')).toBeNull();
+    expect(target.querySelector('[aria-label="Zoom"]')).toBeNull();
   });
 
   it('takes the first arrow after moving into a closed root that has focus', async () => {
@@ -2392,6 +2401,17 @@ describe('player annotations', () => {
       shadowPlayer.$destroy();
       host.remove();
     }
+  });
+
+  it('shows every control again once the host clears its choice', async () => {
+    const player = await mountToolbar({
+      controls: { play: false, zoom: false },
+      features: { toolbar: true, zoom: {} },
+    });
+    expect(target.querySelector('[data-rr-panel="zoom"]')).toBeNull();
+    player.$set({ controls: undefined });
+    await tick();
+    expect(target.querySelector('[data-rr-panel="zoom"]')).not.toBeNull();
   });
 
   it('ignores the result of a prefixed fullscreen request', async () => {

@@ -1,5 +1,20 @@
 <script context="module" lang="ts">
   let nextPopover = 0;
+  export function popoverTriggers(root: ParentNode, panel: string) {
+    return Array.from(
+      root.querySelectorAll<HTMLElement>(
+        `.rr-toolbar__control[data-rr-panel="${panel}"]`,
+      ),
+    ).map((trigger) =>
+      // A control folded into the overflow menu is reached through it.
+      trigger.hasAttribute('data-rr-overflowed')
+        ? (trigger
+            .closest('.rr-toolbar')
+            ?.querySelector<HTMLElement>('button[data-rr-panel="more"]') ??
+          trigger)
+        : trigger,
+    );
+  }
 </script>
 
 <script lang="ts">
@@ -12,6 +27,7 @@
   import type { Panel, PanelState } from './control-panel';
   export let icons: PlayerIcons = {};
   export let label: string;
+  export let keyShortcuts: string | undefined = undefined;
   export let icon: Panel;
   /**
    * The control's value while it differs from the default, such as a speed
@@ -198,6 +214,7 @@
   tabindex={overflowTrigger ? -1 : undefined}
   on:pointerdown={markInside}
   aria-label={label}
+  aria-keyshortcuts={keyShortcuts}
   aria-describedby={changed ? changedId : undefined}
   data-rr-panel={icon}
   data-rr-changed={changed ? '' : undefined}

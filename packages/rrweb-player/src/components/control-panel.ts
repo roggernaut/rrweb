@@ -1,4 +1,4 @@
-export type Panel = 'speed' | 'settings' | 'download' | 'more';
+export type Panel = 'speed' | 'zoom' | 'settings' | 'download' | 'more';
 
 /**
  * The toolbar's one open popup: a control's panel, or when the recording

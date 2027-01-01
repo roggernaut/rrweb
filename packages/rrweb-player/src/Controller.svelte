@@ -25,6 +25,18 @@
     }
     return route;
   }
+
+  /** The innermost player the key was pressed in. */
+  export function keyOwner(event: Event): HTMLElement | undefined {
+    const owner = routes.get(event)?.owner;
+    if (owner?.kind === 'player') return owner.element;
+    return event
+      .composedPath()
+      .find(
+        (node): node is HTMLElement =>
+          node instanceof HTMLElement && players.has(node),
+      );
+  }
 </script>
 
 <script lang="ts">
@@ -116,6 +128,13 @@
   const dispatch = createEventDispatcher();
 
   export let replayer: Replayer;
+  export let maxZoom = 1;
+  export let zoom = 1;
+  export let trueZoom = 1;
+  export let trueSize = false;
+  export let zoomAtStart = true;
+  export let trueSizeMark = true;
+  export let followCursor = true;
   export let showCaptions = true;
   const updateTimeline = createTimelineIndex();
   let timeline = updateTimeline(replayer.events, replayer.config.inactivePeriodThreshold);
@@ -1052,6 +1071,7 @@
     {#if toolbar.kind === 'compact' && modules.toolbar}
       <svelte:component this={modules.toolbar}
         bind:visible={toolbarVisible}
+        zoomControl={modules.zoom?.Control}
         recordingStartTime={toolbar.recordingStartTime}
         jumpButtons={jumpOptions.buttons}
         jumpShortcuts={jumpOptions.keyboard !== 'off' && !live}
@@ -1071,6 +1091,14 @@
         speed={replaySpeed}
         {defaultSpeed}
         {speedOption}
+        {maxZoom}
+        {trueZoom}
+        {zoom}
+        {trueSize}
+        {zoomAtStart}
+        {trueSizeMark}
+        on:zoom
+        bind:followCursor
         annotations={toolbarShowsAnnotations}
         bind:skipInactive
         on:toggle={toggle}

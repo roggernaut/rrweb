@@ -36,7 +36,20 @@ new rrwebPlayer({
 });
 ```
 
-The browser builds below include the toolbar.
+The browser builds below include the toolbar and zoom.
+
+Import zoom separately and pass it in `modules` when you enable
+`features.zoom`. Include the toolbar module if you want its zoom controls.
+
+```js
+import { zoom } from 'rrweb-player/zoom';
+
+new rrwebPlayer({
+  target: document.body,
+  modules: { zoom },
+  props: { events, features: { zoom: true } },
+});
+```
 
 ### 2) Browser Without Bundler (ESM)
 
@@ -189,7 +202,7 @@ the color described above.
 | `--rrweb-player-track`            | The unplayed part of the timeline.                                          | The text color mixed into the surface. |
 | `--rrweb-player-played`           | The played part of the timeline.                                            | The accent mixed into the surface.     |
 | `--rrweb-player-playhead-halo`    | A `box-shadow` around the playhead.                                         | `none`                                 |
-| `--rrweb-player-control-selected` | The background of pressed buttons and the selected speed.                   | The accent mixed into the surface.     |
+| `--rrweb-player-control-selected` | The background of pressed buttons and the selected speed or zoom.           | The accent mixed into the surface.     |
 
 This example gives a transparent player a translucent bar and dark bands
 around the page. The panels default to the surface color, so a transparent
@@ -246,8 +259,8 @@ Two props adjust the toolbar. Neither does anything without it.
   The toolbar row collapses when all its controls are hidden.
 - `icons` replaces built-in icons. Each entry is a function that receives
   `{ name, seconds, document }` and returns an SVG element. The names are
-  `play`, `pause`, `jump-back`, `jump-forward`, `speed`, `settings`, `download`,
-  `enter-fullscreen` and `exit-fullscreen`. Create the SVG with `document`,
+  `play`, `pause`, `jump-back`, `jump-forward`, `speed`, `zoom`, `settings`,
+  `download`, `enter-fullscreen` and `exit-fullscreen`. Create the SVG with `document`,
   which may be the player's own, and give it a size: the built-in icons are
   16 pixels.
 
@@ -279,6 +292,37 @@ Both can be changed later with `player.$set`.
 
 The built-in toolbar icons come from [Lucide](https://lucide.dev) (ISC
 license, see `LICENSE-lucide`).
+
+### Zoom
+
+`features.zoom` lets viewers zoom into the replay. It is off unless you set
+it.
+
+```js
+const player = new rrwebPlayer({
+  target: document.body,
+  props: { events, features: { toolbar: true, zoom: { max: 3 } } },
+});
+player.setZoom(2);
+player.fit();
+```
+
+The scale is relative to the fitted replay, from 1 up to `max` (default 4).
+A zoomed replay can be dragged or moved with the arrow keys, and Escape
+returns it to the fitted size. Dragging or panning turns cursor following
+off; the toolbar's Follow cursor switch turns it back on. While zoomed, the view follows the recorded
+cursor; set `follow: false` to start with that off. With `features.toolbar`,
+a Zoom panel has a slider, a Fit to screen row and a Follow cursor switch. When the
+recording is shown smaller than it was recorded and its recorded size is within
+`max`, a mark on the slider shows where the recorded size falls. A True size
+row gives that size as a percentage. Selecting it shows the replay at that size
+and keeps it there when the player resizes. A drag that ends near the mark
+snaps to it. `trueSize: false` leaves the mark and the row out.
+`player.trueSize()` makes the same choice as the True size row.
+`start` sets the zoom the replay opens at: `'fit'` (the default),
+`'true-size'`, or a scale such as `2`. The Zoom button is marked while the
+zoom differs from it.
+`controls: { zoom: false }` leaves that panel out, and `icons.zoom` replaces its icon.
 
 ## Captions and timeline markers
 
