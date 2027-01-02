@@ -64,6 +64,8 @@ Third round:
 - 1392, 1463, 1796, 1962 and 1988 moved from Adopt to Request clean-up.
 - 1988 lists two privacy gaps in shadow DOM recording.
 - 1802 stays in Adopt but needs a test.
+- 1290 moved from Adopt to Discuss, because draft 1951 covers what is left of it.
+- 2115 stays in Adopt and has new notes.
 - 1950 stays in Adopt. Its notes list older privacy gaps in input recording.
 
 ## Since 2026-12-18
