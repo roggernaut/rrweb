@@ -65,7 +65,7 @@ Third round:
 - 1988 lists two privacy gaps in shadow DOM recording.
 - 1802 stays in Adopt but needs a test.
 - 1290 moved from Adopt to Discuss, because draft 1951 covers what is left of it.
-- 2115 stays in Adopt and has new notes.
+- 2112 and 2115 stay in Adopt and have new notes.
 - 1950 stays in Adopt. Its notes list older privacy gaps in input recording.
 
 ## Since 2026-12-18
