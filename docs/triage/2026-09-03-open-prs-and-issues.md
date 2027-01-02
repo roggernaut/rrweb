@@ -61,7 +61,8 @@ The second round covers seven rows:
 
 Third round:
 
-- 1796 moved from Adopt to Request clean-up.
+- 1463, 1796 and 1962 moved from Adopt to Request clean-up.
+- 1802 stays in Adopt but needs a test.
 - 1950 stays in Adopt. Its notes list older privacy gaps in input recording.
 
 ## Since 2026-12-18
