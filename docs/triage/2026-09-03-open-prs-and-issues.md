@@ -52,6 +52,12 @@ its row. The first round covers eight rows:
 - The reviews of 2085, 2086, 2090, 2092, 2093 and 2104 are now on the PRs.
 - 2086 and 2087 list the privacy gaps found in how select values are recorded.
 
+The second round covers seven rows:
+
+- 1938 and 2110 moved from Adopt to Request clean-up.
+- 2114 moved from Review to Request clean-up.
+- 2013, 2014, 2060 and 2125 stay in Adopt and have new notes.
+
 ## Since 2026-12-18
 
 Refreshed by hand on 2027-01-02. The fork's scheduled refresh has not fired
