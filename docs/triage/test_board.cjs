@@ -34,19 +34,40 @@ function fakeDb() {
   return { docs, db: { collection: () => col } };
 }
 
-function openBoard({ storage = memoryStorage(), claude } = {}) {
+// Just enough of a browser to run the page script: elements that hold their
+// HTML, and a location whose hash fires hashchange like the real one.
+function openBoard({ storage = memoryStorage(), claude, hash = "", wide = true } = {}) {
   const elements = {};
+  const listeners = {};
+  const fire = (type) => (listeners[type] || []).forEach((l) => l({ type }));
+  const element = () => ({ on: {}, addEventListener(type, l) { this.on[type] = l; }, querySelector: () => null });
+  const location = { protocol: "https:", href: "https://board.test/" + hash, _hash: hash };
+  Object.defineProperty(location, "hash", {
+    get() { return this._hash; },
+    set(v) { this._hash = v.startsWith("#") ? v : "#" + v; fire("hashchange"); },
+  });
   const context = {
-    document: { getElementById: (id) => (elements[id] ||= { addEventListener() {} }) },
+    document: {
+      title: "board", body: { dataset: {} }, activeElement: null,
+      getElementById: (id) => (elements[id] ||= element()),
+    },
     localStorage: storage,
+    location,
+    history: { replaceState: (_s, _t, url) => { location._hash = url; } },
+    HashChangeEvent: class { constructor(type) { this.type = type; } },
+    matchMedia: () => ({ matches: wide }),
+    addEventListener: (type, l) => (listeners[type] ||= []).push(l),
+    dispatchEvent: (e) => fire(e.type),
+    scrollTo() {},
   };
   context.window = context;
   if (claude) context.claude = claude;
   vm.createContext(context);
   vm.runInContext(script, context);
   const run = (code) => vm.runInContext(code, context);
-  const rows = () => (elements.board.innerHTML.match(/<article /g) || []).length;
-  return { run, rows, storage, elements };
+  const rows = () => (elements.list.innerHTML.match(/<a class="item/g) || []).length;
+  const openKey = () => elements.detail.innerHTML.match(/^<article [^>]*data-key="([^"]+)"/)?.[1] ?? null;
+  return { run, rows, storage, elements, location, openKey, context };
 }
 
 (async () => {
@@ -54,9 +75,12 @@ function openBoard({ storage = memoryStorage(), claude } = {}) {
   const b = openBoard();
   const total = b.run("ITEMS.length");
   const count = (fn) => b.run(`ITEMS.filter(${fn}).length`);
-  assert.equal(b.run("JSON.stringify([...state.buckets])"), '["adopt"]');
+  // Opens on everything, grouped by bucket in the order the team works through them.
+  assert.equal(b.rows(), total);
+  const groups = [...b.elements.list.innerHTML.matchAll(/class="group" style="--c:var\(--([a-z-]+)\)"/g)].map((m) => m[1]);
+  assert.deepEqual(groups, [...b.run("Object.keys(TRIAGE_RANK)")].filter((g) => count(`(i) => i.triage === "${g}"`)));
+  b.run('state.buckets.add("adopt"); render()');
   assert.equal(b.rows(), count('(i) => i.triage === "adopt"'));
-  assert.ok(b.rows() > 0, "the default filter must not open on an empty list");
   b.run('state.buckets.add("merge-now"); render()');
   assert.equal(b.rows(), count('(i) => i.triage === "adopt" || i.triage === "merge-now"'));
   b.run('state.buckets = new Set(["discuss"]); state.narrow = new Set(["changed"]); render()');
@@ -67,18 +91,17 @@ function openBoard({ storage = memoryStorage(), claude } = {}) {
   b.run('state.buckets.clear(); state.narrow = new Set(["security"]); render()');
   assert.equal(b.rows(), count('(i) => i.tags.includes("security")'));
   assert.ok(b.rows() > 0, "the Security pill must list something");
-  assert.equal((b.elements.board.innerHTML.match(/class="tag security"/g) || []).length, b.rows());
   b.run('state.buckets.clear(); state.narrow = new Set(["changed"]); render()');
   assert.equal(b.rows(), count("(i) => i.change"));
   assert.ok(b.rows() > 0, "the refresh must leave some rows new or moved");
-  assert.equal((b.elements.board.innerHTML.match(/class="tag change"/g) || []).length, b.rows());
+  assert.equal((b.elements.list.innerHTML.match(/class="badge"/g) || []).length, b.rows());
   // Every pill renders with its state, and Clear shows only while something is selected.
   assert.equal((b.elements.buckets.innerHTML.match(/class="pill bucket"/g) || []).length, b.run("BUCKETS.length"));
-  assert.match(b.elements.narrows.innerHTML, /data-id="changed" aria-pressed="true"/);
-  assert.match(b.elements.narrows.innerHTML, /data-id="clear"/);
+  assert.match(b.elements.quick.innerHTML, /data-id="changed" aria-pressed="true"/);
+  assert.match(b.elements.clear.innerHTML, /data-id="clear"/);
   b.run('state.narrow.clear(); render()');
   assert.equal(b.rows(), total);
-  assert.doesNotMatch(b.elements.narrows.innerHTML, /data-id="clear"/);
+  assert.doesNotMatch(b.elements.clear.innerHTML, /data-id="clear"/);
   for (const sort of ["number", "triage", "tags", "recency"]) {
     b.run(`state.sort = "${sort}"; render()`);
     assert.equal(b.rows(), total);
@@ -97,7 +120,48 @@ function openBoard({ storage = memoryStorage(), claude } = {}) {
     assert.equal(b.rows(), b.run(`ITEMS.filter((i) => i.assignees.includes(${JSON.stringify(someone)})).length`));
   }
   b.run('state.assignee = "all"; render()');
-  assert.equal((b.elements.board.innerHTML.match(/class="copy-msg"/g) || []).length, total);
+
+  // Every item opens in full at its own URL, with its text and its GitHub link.
+  const clickDetail = (board, act) =>
+    board.elements.detail.on.click({ target: { closest: () => ({ dataset: { act }, classList: { add() {}, remove() {} } }) } });
+  for (const key of b.run("JSON.parse(JSON.stringify(ITEMS.map(urlKey)))")) {
+    b.location.hash = key;
+    assert.equal(b.openKey(), key);
+    const html = b.elements.detail.innerHTML;
+    assert.ok(html.includes(b.run(`esc(byKey.get("${key}").url)`)), key);
+    assert.ok(html.includes(b.run(`esc(byKey.get("${key}").message)`)), key);
+    const text = (h) => h.replace(/<[^>]+>/g, "").replace(/\s+/g, " ");
+    assert.ok(text(html).includes(text(b.run(`esc(byKey.get("${key}").next)`))), key);
+  }
+  // A shared link opens its item even when this browser's filters hide it.
+  const review = b.run('urlKey(ITEMS.find((i) => i.triage === "review"))');
+  const filtersOnly = memoryStorage({ "rrweb-triage-filters-2": JSON.stringify({ buckets: ["adopt"] }) });
+  const linked = openBoard({ storage: filtersOnly, hash: "#" + review });
+  assert.equal(linked.openKey(), review);
+  assert.match(linked.elements.detail.innerHTML, /Not in the current list/);
+  assert.equal(linked.run(`shareUrl(current())`), "https://board.test/#" + review);
+  // Without an item in the URL a wide window opens the first one; a phone shows the list.
+  const first = openBoard();
+  assert.equal(first.location.hash, "#" + first.run("urlKey(sorted(filtered())[0])"));
+  const phone = openBoard({ wide: false });
+  assert.equal(phone.location.hash, "");
+  assert.equal(phone.context.document.body.dataset.pane, "list");
+  phone.location.hash = review;
+  assert.equal(phone.context.document.body.dataset.pane, "item");
+  phone.location.hash = "list";
+  assert.equal(phone.context.document.body.dataset.pane, "list");
+  // A filter that hides the open item moves on to the first one it shows.
+  first.location.hash = review;
+  first.run('state.buckets = new Set(["adopt"]); refilter()');
+  assert.equal(first.location.hash, "#" + first.run("urlKey(sorted(filtered())[0])"));
+  // Marking Done opens the next item, and undoing keeps the item open.
+  const [a1, a2] = first.run("JSON.parse(JSON.stringify(sorted(filtered()).slice(0, 2).map(urlKey)))");
+  clickDetail(first, "done");
+  assert.equal(first.openKey(), a2);
+  first.location.hash = a1;
+  clickDetail(first, "done");
+  assert.equal(first.openKey(), a1);
+  assert.equal(first.run("doneCount()"), 0);
 
   // Filter choices persist in this browser.
   b.run('state.buckets = new Set(["review", "reject"]); state.narrow = new Set(["waiting"]); saveFilters()');
@@ -148,7 +212,7 @@ function openBoard({ storage = memoryStorage(), claude } = {}) {
   await tick();
   assert.equal(alice.run(isDoneTwo), false);
 
-  console.log("PASS: filters, search, sorting, copy actions, local and shared Done marks");
+  console.log("PASS: filters, search, sorting, item URLs, local and shared Done marks");
 })().catch((e) => {
   console.error(e);
   process.exit(1);

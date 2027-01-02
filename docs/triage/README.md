@@ -19,6 +19,12 @@ the board's **Changed** filter) and prints the change report the runbook works
 from. The `Triage refresh` workflow runs it every second Thursday and opens a PR with the report.
 `post_messages.py` posts the suggested comments for rows marked Done.
 
+## Links
+
+The open item is in the URL: `#pr-2075` or `#issue-1816`. A link opens its
+item even when the reader's own filters hide it. Filters stay in the browser
+and are not part of the link.
+
 ## Done marks
 
 Opened as a claude.ai artifact, the board keeps Done marks in the artifact's

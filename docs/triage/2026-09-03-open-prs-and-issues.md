@@ -6,7 +6,7 @@ and links. This markdown is the research notes behind the board.
 
 A snapshot proposal for restarting pull-request and issue intake on
 rrweb-io/rrweb. First taken 2026-09-03 and refreshed 2026-10-23 and
-2026-11-06, 2026-12-04 and 2026-12-18 from public GitHub read-only APIs. The board reflects 2026-12-18.
+2026-11-06, 2026-12-04, 2026-12-18 and 2027-01-02 from public GitHub read-only APIs. The board reflects 2027-01-02.
 Sections below the changelog are the original 2026-09-03 research; where they
 disagree with the board, the board wins.
 This is a working document, not a decision log: buckets can change after
@@ -17,20 +17,19 @@ written as plain numbers, not tracker URLs, so this file does not create
 GitHub cross-references. Look them up under the project's Pull requests
 or Issues tabs.
 
-- Open PRs: **177** (28 drafts). Oldest: 2020-08 (294). Newest: 2026-12-15 (2086).
-  **60 are from core maintainers** (Justin 30, Eoghan 29, Yun 1); the other 117 are community.
-- Open issues: **285**. Oldest: 2019-07 (88). Newest: 2026-12-01 (2054).
-- Upstream `main` HEAD at refresh: `ec5822da` (TouchCancel on pointercancel, 2001).
-  rrweb 2.4.0 shipped on 2026-12-07; the 2.4.1 release PR (2081) is open.
+- Open PRs: **195** (25 drafts). Oldest: 2020-08 (294). Newest: 2027-01-02 (2125).
+  **62 are from core maintainers** (Eoghan 32, Justin 29, Yun 1); the other 133 are community.
+- Open issues: **256**. Oldest: 2019-07 (88). Newest: 2109.
+- Upstream `main` HEAD at refresh: `437e348c`. rrweb 2.4.2 shipped on 2026-12-23.
 - This repository also contains privacy-at-capture work that is ahead of
   upstream `main`. Several open masking PRs overlap that work; they should
   not be merged as parallel APIs.
 - A second pass over 62 older PRs tightened duplicates and already-fixed
   patches (CSS crash 1735, media-target cluster, asset draft 1239, etc.).
 - Most of the queue is waiting on review, not on authors. GitHub
-  `reviewDecision` on 2026-12-18: **141 REVIEW_REQUIRED**, 17
-  CHANGES_REQUESTED, 7 APPROVED and still open, 12 with no decision.
-  Branch protection requires a human review. 66 PRs still share an
+  `reviewDecision` on 2027-01-02: **155 REVIEW_REQUIRED**, 20
+  CHANGES_REQUESTED, 9 APPROVED and still open, 11 with no decision.
+  Branch protection requires a human review. 61 PRs still share an
   `updatedAt` of 2026-06-08 (a bulk touch, not a review pass).
 
 The queue is years of un-triaged patches plus bugs that never got a
@@ -40,6 +39,46 @@ bounce the rest with a short explanation**. The two already-approved PRs
 can merge as soon as someone presses the button.
 
 ---
+
+## Since 2026-12-18
+
+Refreshed by hand on 2027-01-02. The fork's scheduled refresh has not fired
+since 2026-11-19.
+
+**Merged (7):** 2084, 2083, 2081 (the 2.4.1 release), 2006, 1907, 1792, 1789.
+Also opened and merged between snapshots: 2088, 2094 (the 2.4.2 release),
+2103, 2105, 2111.
+
+**Closed without merge (7):** 2082 (in favour of 2088), 2076, 2036, 1963,
+1848, 1828, 1768.
+
+**Issues closed (30):** Justin went through the old issues on 2026-12-19,
+including the whole 2.0 schedule thread (1671, 1664, 1778, 1420).
+
+**New PRs (32), new issue (1):**
+
+- Merge now (1): 2091.
+- Adopt (9): 2125, 2115, 2113, 2112, 2110, 2106, 2104, 2098, 2096.
+- Review (16): 2124, 2123, 2121, 2117, 2116, 2114, 2102, 2101, 2100, 2099,
+  2097, 2095, 2093, 2092, 2089, 2087. Issue 2109 (PR 2114).
+- Discuss (4): 2122, 2119, 2108, 2090.
+- Clean-up (1): 2120. Close (1): 2107, Dependabot's successor to 2036.
+
+**Moved:**
+
+- 2062 Adopt to Merge now: Eoghan approved on 2026-12-18.
+- 2026 Adopt to Clean-up: Eoghan requested changes on 2026-12-22.
+- 1983 and 1975 Clean-up to Review: the first was split as asked (2123), the
+  second was rebased onto main.
+- 1745 Review to Close: 2097 covers it. 1610 points at 2097 too.
+- 1744 Merge now to Close: main already has the link fixes, so the PR has no
+  changes left.
+
+**Stuck since 2026-12-04:** 2053, 2055 and 2035 are approved and unmerged;
+the last two only fail the Format Check.
+
+**The page:** now a list on the left and one item in full on the right. Each
+item has its own URL (`#pr-2075`, `#issue-1816`). Styled like rrweb.com.
 
 ## Later on 2026-12-18: Close bucket
 

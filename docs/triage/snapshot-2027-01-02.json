@@ -1,9 +1,741 @@
 {
- "taken": "2026-12-18",
+ "taken": "2027-01-02",
  "repo": "rrweb-io/rrweb",
  "pr": [
   {
-   "additions": 53,
+   "additions": 61,
+   "assignees": [],
+   "author": {
+    "id": "U_kgDOCMZVVg",
+    "is_bot": false,
+    "login": "renanlims",
+    "name": "limx"
+   },
+   "changedFiles": 3,
+   "createdAt": "2027-01-02T04:14:52Z",
+   "deletions": 2,
+   "isDraft": false,
+   "labels": [],
+   "mergeable": "MERGEABLE",
+   "number": 2125,
+   "reviewDecision": "APPROVED",
+   "title": "fix(replay): correct inverted loop and muted fallbacks for media interactions",
+   "updatedAt": "2027-01-02T08:57:30Z",
+   "url": "https://github.com/rrweb-io/rrweb/pull/2125"
+  },
+  {
+   "additions": 434,
+   "assignees": [],
+   "author": {
+    "id": "MDQ6VXNlcjgxMDcyMDY=",
+    "is_bot": false,
+    "login": "roggernaut",
+    "name": "Rogier Trimpe"
+   },
+   "changedFiles": 4,
+   "createdAt": "2027-01-01T19:16:21Z",
+   "deletions": 5,
+   "isDraft": false,
+   "labels": [],
+   "mergeable": "MERGEABLE",
+   "number": 2124,
+   "reviewDecision": "REVIEW_REQUIRED",
+   "title": "fix(replay): play the events a pause left out",
+   "updatedAt": "2027-01-01T19:39:31Z",
+   "url": "https://github.com/rrweb-io/rrweb/pull/2124"
+  },
+  {
+   "additions": 2500,
+   "assignees": [],
+   "author": {
+    "id": "MDQ6VXNlcjgxMDcyMDY=",
+    "is_bot": false,
+    "login": "roggernaut",
+    "name": "Rogier Trimpe"
+   },
+   "changedFiles": 7,
+   "createdAt": "2027-01-01T10:40:27Z",
+   "deletions": 5,
+   "isDraft": false,
+   "labels": [],
+   "mergeable": "MERGEABLE",
+   "number": 2123,
+   "reviewDecision": "REVIEW_REQUIRED",
+   "title": "feat(replay): smoothScroll option",
+   "updatedAt": "2027-01-01T20:29:31Z",
+   "url": "https://github.com/rrweb-io/rrweb/pull/2123"
+  },
+  {
+   "additions": 511,
+   "assignees": [],
+   "author": {
+    "id": "MDQ6VXNlcjE1Njc4MA==",
+    "is_bot": false,
+    "login": "eoghanmurray",
+    "name": "Eoghan Murray"
+   },
+   "changedFiles": 14,
+   "createdAt": "2027-01-01T09:53:14Z",
+   "deletions": 3,
+   "isDraft": false,
+   "labels": [],
+   "mergeable": "MERGEABLE",
+   "number": 2122,
+   "reviewDecision": "REVIEW_REQUIRED",
+   "title": "feat: record CSS media features and replay in the recorded color scheme",
+   "updatedAt": "2027-01-01T18:33:48Z",
+   "url": "https://github.com/rrweb-io/rrweb/pull/2122"
+  },
+  {
+   "additions": 115,
+   "assignees": [],
+   "author": {
+    "id": "MDQ6VXNlcjE1Njc4MA==",
+    "is_bot": false,
+    "login": "eoghanmurray",
+    "name": "Eoghan Murray"
+   },
+   "changedFiles": 5,
+   "createdAt": "2027-01-01T09:42:03Z",
+   "deletions": 5,
+   "isDraft": false,
+   "labels": [],
+   "mergeable": "MERGEABLE",
+   "number": 2121,
+   "reviewDecision": "REVIEW_REQUIRED",
+   "title": "fix(cli): hide the exact share tokens the CLI is given or creates",
+   "updatedAt": "2027-01-01T19:50:42Z",
+   "url": "https://github.com/rrweb-io/rrweb/pull/2121"
+  },
+  {
+   "additions": 245,
+   "assignees": [],
+   "author": {
+    "id": "MDQ6VXNlcjE1Njc4MA==",
+    "is_bot": false,
+    "login": "eoghanmurray",
+    "name": "Eoghan Murray"
+   },
+   "changedFiles": 16,
+   "createdAt": "2027-01-01T09:41:59Z",
+   "deletions": 39,
+   "isDraft": false,
+   "labels": [],
+   "mergeable": "MERGEABLE",
+   "number": 2120,
+   "reviewDecision": "CHANGES_REQUESTED",
+   "title": "feat(cli): send the CLI version and accept new API response fields",
+   "updatedAt": "2027-01-01T19:50:38Z",
+   "url": "https://github.com/rrweb-io/rrweb/pull/2120"
+  },
+  {
+   "additions": 39083,
+   "assignees": [],
+   "author": {
+    "id": "MDQ6VXNlcjgxMDcyMDY=",
+    "is_bot": false,
+    "login": "roggernaut",
+    "name": "Rogier Trimpe"
+   },
+   "changedFiles": 271,
+   "createdAt": "2026-12-31T23:57:24Z",
+   "deletions": 2642,
+   "isDraft": false,
+   "labels": [],
+   "mergeable": "MERGEABLE",
+   "number": 2119,
+   "reviewDecision": "",
+   "title": "feat(player): fill the window on iPhones",
+   "updatedAt": "2027-01-01T09:48:36Z",
+   "url": "https://github.com/rrweb-io/rrweb/pull/2119"
+  },
+  {
+   "additions": 449,
+   "assignees": [],
+   "author": {
+    "id": "MDQ6VXNlcjQxMDY=",
+    "is_bot": false,
+    "login": "Juice10",
+    "name": "Justin Halsall"
+   },
+   "changedFiles": 12,
+   "createdAt": "2026-12-30T19:13:17Z",
+   "deletions": 55,
+   "isDraft": false,
+   "labels": [],
+   "mergeable": "MERGEABLE",
+   "number": 2117,
+   "reviewDecision": "REVIEW_REQUIRED",
+   "title": "perf(rrdom): speed up fast-forward with many inline style changes",
+   "updatedAt": "2026-12-30T19:17:05Z",
+   "url": "https://github.com/rrweb-io/rrweb/pull/2117"
+  },
+  {
+   "additions": 284,
+   "assignees": [],
+   "author": {
+    "id": "MDQ6VXNlcjQxMDY=",
+    "is_bot": false,
+    "login": "Juice10",
+    "name": "Justin Halsall"
+   },
+   "changedFiles": 3,
+   "createdAt": "2026-12-30T11:13:22Z",
+   "deletions": 24,
+   "isDraft": false,
+   "labels": [],
+   "mergeable": "MERGEABLE",
+   "number": 2116,
+   "reviewDecision": "REVIEW_REQUIRED",
+   "title": "fix(replayer): hover the right element after a seek",
+   "updatedAt": "2026-12-30T11:22:43Z",
+   "url": "https://github.com/rrweb-io/rrweb/pull/2116"
+  },
+  {
+   "additions": 131,
+   "assignees": [],
+   "author": {
+    "id": "MDQ6VXNlcjQxMDY=",
+    "is_bot": false,
+    "login": "Juice10",
+    "name": "Justin Halsall"
+   },
+   "changedFiles": 6,
+   "createdAt": "2026-12-30T11:06:09Z",
+   "deletions": 13,
+   "isDraft": false,
+   "labels": [],
+   "mergeable": "MERGEABLE",
+   "number": 2115,
+   "reviewDecision": "REVIEW_REQUIRED",
+   "title": "fix(rrweb): keep stylesheet changes and body order when replaying",
+   "updatedAt": "2026-12-30T11:12:06Z",
+   "url": "https://github.com/rrweb-io/rrweb/pull/2115"
+  },
+  {
+   "additions": 761,
+   "assignees": [],
+   "author": {
+    "id": "MDQ6VXNlcjgyMTIzNTY3",
+    "is_bot": false,
+    "login": "adityareddy-dev",
+    "name": "Aditya Reddy"
+   },
+   "changedFiles": 4,
+   "createdAt": "2026-12-30T09:27:03Z",
+   "deletions": 83,
+   "isDraft": false,
+   "labels": [],
+   "mergeable": "MERGEABLE",
+   "number": 2114,
+   "reviewDecision": "REVIEW_REQUIRED",
+   "title": "fix(browser-client): retry transient oversized HTTP POST failures and clean up timers",
+   "updatedAt": "2026-12-30T09:28:59Z",
+   "url": "https://github.com/rrweb-io/rrweb/pull/2114"
+  },
+  {
+   "additions": 87,
+   "assignees": [],
+   "author": {
+    "id": "MDQ6VXNlcjQxMDY=",
+    "is_bot": false,
+    "login": "Juice10",
+    "name": "Justin Halsall"
+   },
+   "changedFiles": 4,
+   "createdAt": "2026-12-30T07:04:29Z",
+   "deletions": 10,
+   "isDraft": false,
+   "labels": [],
+   "mergeable": "MERGEABLE",
+   "number": 2113,
+   "reviewDecision": "REVIEW_REQUIRED",
+   "title": "fix(rrdom): keep the names of inline style properties intact",
+   "updatedAt": "2026-12-30T07:07:35Z",
+   "url": "https://github.com/rrweb-io/rrweb/pull/2113"
+  },
+  {
+   "additions": 3,
+   "assignees": [],
+   "author": {
+    "id": "MDQ6VXNlcjE1Njc4MA==",
+    "is_bot": false,
+    "login": "eoghanmurray",
+    "name": "Eoghan Murray"
+   },
+   "changedFiles": 3,
+   "createdAt": "2026-12-29T23:43:48Z",
+   "deletions": 1,
+   "isDraft": false,
+   "labels": [],
+   "mergeable": "MERGEABLE",
+   "number": 2112,
+   "reviewDecision": "REVIEW_REQUIRED",
+   "title": "ci: skip upstream-only workflows when running in a fork",
+   "updatedAt": "2026-12-29T23:44:56Z",
+   "url": "https://github.com/rrweb-io/rrweb/pull/2112"
+  },
+  {
+   "additions": 26,
+   "assignees": [],
+   "author": {
+    "id": "MDQ6VXNlcjQ1NTY2Nzg0",
+    "is_bot": false,
+    "login": "LuggaPugga",
+    "name": "Luca Fischer"
+   },
+   "changedFiles": 3,
+   "createdAt": "2026-12-28T10:49:31Z",
+   "deletions": 3,
+   "isDraft": false,
+   "labels": [],
+   "mergeable": "MERGEABLE",
+   "number": 2110,
+   "reviewDecision": "REVIEW_REQUIRED",
+   "title": "fix(record): don't crash on an event before the first full snapshot",
+   "updatedAt": "2026-12-28T10:51:25Z",
+   "url": "https://github.com/rrweb-io/rrweb/pull/2110"
+  },
+  {
+   "additions": 302,
+   "assignees": [],
+   "author": {
+    "id": "MDQ6VXNlcjgxMDcyMDY=",
+    "is_bot": false,
+    "login": "roggernaut",
+    "name": "Rogier Trimpe"
+   },
+   "changedFiles": 4,
+   "createdAt": "2026-12-26T16:27:17Z",
+   "deletions": 121,
+   "isDraft": false,
+   "labels": [],
+   "mergeable": "MERGEABLE",
+   "number": 2108,
+   "reviewDecision": "REVIEW_REQUIRED",
+   "title": "docs: rewrite the README",
+   "updatedAt": "2026-12-31T10:18:21Z",
+   "url": "https://github.com/rrweb-io/rrweb/pull/2108"
+  },
+  {
+   "additions": 344,
+   "assignees": [],
+   "author": {
+    "is_bot": true,
+    "login": "app/dependabot"
+   },
+   "changedFiles": 3,
+   "createdAt": "2026-12-25T09:01:47Z",
+   "deletions": 332,
+   "isDraft": false,
+   "labels": [
+    {
+     "id": "MDU6TGFiZWwyNTc5NDI2NjAw",
+     "name": "dependencies",
+     "description": "Pull requests that update a dependency file",
+     "color": "0366d6"
+    },
+    {
+     "id": "LA_kwDOCQzxts8AAAADBDXlBA",
+     "name": "javascript",
+     "description": "Pull requests that update javascript code",
+     "color": "168700"
+    }
+   ],
+   "mergeable": "MERGEABLE",
+   "number": 2107,
+   "reviewDecision": "REVIEW_REQUIRED",
+   "title": "chore(deps): bump the npm_and_yarn group across 1 directory with 7 updates",
+   "updatedAt": "2026-12-25T09:03:38Z",
+   "url": "https://github.com/rrweb-io/rrweb/pull/2107"
+  },
+  {
+   "additions": 22,
+   "assignees": [],
+   "author": {
+    "id": "MDQ6VXNlcjgxMDcyMDY=",
+    "is_bot": false,
+    "login": "roggernaut",
+    "name": "Rogier Trimpe"
+   },
+   "changedFiles": 3,
+   "createdAt": "2026-12-24T10:43:25Z",
+   "deletions": 7,
+   "isDraft": false,
+   "labels": [],
+   "mergeable": "MERGEABLE",
+   "number": 2106,
+   "reviewDecision": "REVIEW_REQUIRED",
+   "title": "fix(snapshot): apply RegExp options with a g or y flag to every matching element",
+   "updatedAt": "2026-12-24T11:48:23Z",
+   "url": "https://github.com/rrweb-io/rrweb/pull/2106"
+  },
+  {
+   "additions": 17,
+   "assignees": [],
+   "author": {
+    "id": "MDQ6VXNlcjcyMTkxNTA1",
+    "is_bot": false,
+    "login": "farisbasha",
+    "name": "Faris Basha TM"
+   },
+   "changedFiles": 3,
+   "createdAt": "2026-12-23T14:14:57Z",
+   "deletions": 1,
+   "isDraft": false,
+   "labels": [],
+   "mergeable": "MERGEABLE",
+   "number": 2104,
+   "reviewDecision": "REVIEW_REQUIRED",
+   "title": "fix(rrweb-snapshot): absolutify url() written in any letter case",
+   "updatedAt": "2026-12-23T14:16:56Z",
+   "url": "https://github.com/rrweb-io/rrweb/pull/2104"
+  },
+  {
+   "additions": 83,
+   "assignees": [],
+   "author": {
+    "id": "MDQ6VXNlcjgxMDcyMDY=",
+    "is_bot": false,
+    "login": "roggernaut",
+    "name": "Rogier Trimpe"
+   },
+   "changedFiles": 4,
+   "createdAt": "2026-12-23T09:08:00Z",
+   "deletions": 6,
+   "isDraft": false,
+   "labels": [
+    {
+     "id": "LA_kwDOCQzxts8AAAAC-z3pvg",
+     "name": "privacy",
+     "description": "",
+     "color": "aaaaaa"
+    }
+   ],
+   "mergeable": "MERGEABLE",
+   "number": 2102,
+   "reviewDecision": "REVIEW_REQUIRED",
+   "title": "fix(record): don't record the content of blocked cross-origin iframes",
+   "updatedAt": "2026-12-23T15:07:33Z",
+   "url": "https://github.com/rrweb-io/rrweb/pull/2102"
+  },
+  {
+   "additions": 56,
+   "assignees": [],
+   "author": {
+    "id": "MDQ6VXNlcjgxMDcyMDY=",
+    "is_bot": false,
+    "login": "roggernaut",
+    "name": "Rogier Trimpe"
+   },
+   "changedFiles": 3,
+   "createdAt": "2026-12-22T14:43:40Z",
+   "deletions": 2,
+   "isDraft": false,
+   "labels": [
+    {
+     "id": "LA_kwDOCQzxts8AAAAC-z3pvg",
+     "name": "privacy",
+     "description": "",
+     "color": "aaaaaa"
+    }
+   ],
+   "mergeable": "MERGEABLE",
+   "number": 2101,
+   "reviewDecision": "REVIEW_REQUIRED",
+   "title": "fix(snapshot): keep the selected option of selects that aren't masked",
+   "updatedAt": "2026-12-22T19:34:57Z",
+   "url": "https://github.com/rrweb-io/rrweb/pull/2101"
+  },
+  {
+   "additions": 210,
+   "assignees": [],
+   "author": {
+    "id": "MDQ6VXNlcjgxMDcyMDY=",
+    "is_bot": false,
+    "login": "roggernaut",
+    "name": "Rogier Trimpe"
+   },
+   "changedFiles": 7,
+   "createdAt": "2026-12-22T12:12:30Z",
+   "deletions": 6,
+   "isDraft": false,
+   "labels": [
+    {
+     "id": "LA_kwDOCQzxts8AAAAC-z3pvg",
+     "name": "privacy",
+     "description": "",
+     "color": "aaaaaa"
+    }
+   ],
+   "mergeable": "MERGEABLE",
+   "number": 2100,
+   "reviewDecision": "REVIEW_REQUIRED",
+   "title": "fix(record): don't record the scroll position of masked inputs",
+   "updatedAt": "2026-12-22T19:33:49Z",
+   "url": "https://github.com/rrweb-io/rrweb/pull/2100"
+  },
+  {
+   "additions": 113,
+   "assignees": [],
+   "author": {
+    "id": "MDQ6VXNlcjgxMDcyMDY=",
+    "is_bot": false,
+    "login": "roggernaut",
+    "name": "Rogier Trimpe"
+   },
+   "changedFiles": 3,
+   "createdAt": "2026-12-22T11:55:36Z",
+   "deletions": 10,
+   "isDraft": false,
+   "labels": [
+    {
+     "id": "LA_kwDOCQzxts8AAAAC-z3pvg",
+     "name": "privacy",
+     "description": "",
+     "color": "aaaaaa"
+    }
+   ],
+   "mergeable": "MERGEABLE",
+   "number": 2099,
+   "reviewDecision": "REVIEW_REQUIRED",
+   "title": "fix(record): don't record selections in masked text",
+   "updatedAt": "2026-12-24T10:14:34Z",
+   "url": "https://github.com/rrweb-io/rrweb/pull/2099"
+  },
+  {
+   "additions": 30,
+   "assignees": [],
+   "author": {
+    "id": "MDQ6VXNlcjgxMDcyMDY=",
+    "is_bot": false,
+    "login": "roggernaut",
+    "name": "Rogier Trimpe"
+   },
+   "changedFiles": 3,
+   "createdAt": "2026-12-22T11:42:31Z",
+   "deletions": 1,
+   "isDraft": false,
+   "labels": [
+    {
+     "id": "LA_kwDOCQzxts8AAAAC-z3pvg",
+     "name": "privacy",
+     "description": "",
+     "color": "aaaaaa"
+    }
+   ],
+   "mergeable": "MERGEABLE",
+   "number": 2098,
+   "reviewDecision": "REVIEW_REQUIRED",
+   "title": "fix(snapshot): don't record comments inside masked elements",
+   "updatedAt": "2026-12-22T19:34:33Z",
+   "url": "https://github.com/rrweb-io/rrweb/pull/2098"
+  },
+  {
+   "additions": 62,
+   "assignees": [],
+   "author": {
+    "id": "MDQ6VXNlcjgxMDcyMDY=",
+    "is_bot": false,
+    "login": "roggernaut",
+    "name": "Rogier Trimpe"
+   },
+   "changedFiles": 8,
+   "createdAt": "2026-12-22T11:37:25Z",
+   "deletions": 0,
+   "isDraft": false,
+   "labels": [
+    {
+     "id": "LA_kwDOCQzxts8AAAAC-z3pvg",
+     "name": "privacy",
+     "description": "",
+     "color": "aaaaaa"
+    }
+   ],
+   "mergeable": "MERGEABLE",
+   "number": 2097,
+   "reviewDecision": "REVIEW_REQUIRED",
+   "title": "fix(record): mask hidden and file inputs with maskAllInputs",
+   "updatedAt": "2026-12-22T19:34:30Z",
+   "url": "https://github.com/rrweb-io/rrweb/pull/2097"
+  },
+  {
+   "additions": 93,
+   "assignees": [],
+   "author": {
+    "id": "MDQ6VXNlcjgxMDcyMDY=",
+    "is_bot": false,
+    "login": "roggernaut",
+    "name": "Rogier Trimpe"
+   },
+   "changedFiles": 3,
+   "createdAt": "2026-12-22T08:47:32Z",
+   "deletions": 1,
+   "isDraft": false,
+   "labels": [
+    {
+     "id": "LA_kwDOCQzxts8AAAAC-z3pvg",
+     "name": "privacy",
+     "description": "",
+     "color": "aaaaaa"
+    }
+   ],
+   "mergeable": "MERGEABLE",
+   "number": 2096,
+   "reviewDecision": "REVIEW_REQUIRED",
+   "title": "fix(record): don't record pointer moves over blocked elements",
+   "updatedAt": "2026-12-22T19:34:09Z",
+   "url": "https://github.com/rrweb-io/rrweb/pull/2096"
+  },
+  {
+   "additions": 161,
+   "assignees": [],
+   "author": {
+    "id": "MDQ6VXNlcjQxMDY=",
+    "is_bot": false,
+    "login": "Juice10",
+    "name": "Justin Halsall"
+   },
+   "changedFiles": 3,
+   "createdAt": "2026-12-22T08:09:09Z",
+   "deletions": 8,
+   "isDraft": false,
+   "labels": [],
+   "mergeable": "MERGEABLE",
+   "number": 2095,
+   "reviewDecision": "REVIEW_REQUIRED",
+   "title": "perf(replay): avoid shifting the timer queue for every action",
+   "updatedAt": "2026-12-26T11:37:33Z",
+   "url": "https://github.com/rrweb-io/rrweb/pull/2095"
+  },
+  {
+   "additions": 125,
+   "assignees": [],
+   "author": {
+    "id": "MDQ6VXNlcjE0MDA0NjQ=",
+    "is_bot": false,
+    "login": "scttcper",
+    "name": "Scott Cooper"
+   },
+   "changedFiles": 6,
+   "createdAt": "2026-12-21T01:01:04Z",
+   "deletions": 14,
+   "isDraft": false,
+   "labels": [],
+   "mergeable": "MERGEABLE",
+   "number": 2093,
+   "reviewDecision": "REVIEW_REQUIRED",
+   "title": "perf(record): speed up bulk DOM removals",
+   "updatedAt": "2026-12-21T01:01:08Z",
+   "url": "https://github.com/rrweb-io/rrweb/pull/2093"
+  },
+  {
+   "additions": 106,
+   "assignees": [],
+   "author": {
+    "id": "MDQ6VXNlcjE0MDA0NjQ=",
+    "is_bot": false,
+    "login": "scttcper",
+    "name": "Scott Cooper"
+   },
+   "changedFiles": 4,
+   "createdAt": "2026-12-21T00:21:01Z",
+   "deletions": 6,
+   "isDraft": false,
+   "labels": [],
+   "mergeable": "MERGEABLE",
+   "number": 2092,
+   "reviewDecision": "REVIEW_REQUIRED",
+   "title": "perf(replay): avoid unnecessary sibling scans and callback wrappers",
+   "updatedAt": "2026-12-21T00:29:08Z",
+   "url": "https://github.com/rrweb-io/rrweb/pull/2092"
+  },
+  {
+   "additions": 121,
+   "assignees": [],
+   "author": {
+    "id": "MDQ6VXNlcjQxMDY=",
+    "is_bot": false,
+    "login": "Juice10",
+    "name": "Justin Halsall"
+   },
+   "changedFiles": 7,
+   "createdAt": "2026-12-18T15:34:50Z",
+   "deletions": 12,
+   "isDraft": false,
+   "labels": [],
+   "mergeable": "MERGEABLE",
+   "number": 2091,
+   "reviewDecision": "APPROVED",
+   "title": "Distinguish replay skill and CLI captures from SDK recordings",
+   "updatedAt": "2027-01-01T19:54:17Z",
+   "url": "https://github.com/rrweb-io/rrweb/pull/2091"
+  },
+  {
+   "additions": 241,
+   "assignees": [],
+   "author": {
+    "id": "MDQ6VXNlcjkyODY2NjA=",
+    "is_bot": false,
+    "login": "narobertson42",
+    "name": "Nick Robertson"
+   },
+   "changedFiles": 13,
+   "createdAt": "2026-12-18T15:34:03Z",
+   "deletions": 22,
+   "isDraft": false,
+   "labels": [],
+   "mergeable": "MERGEABLE",
+   "number": 2090,
+   "reviewDecision": "REVIEW_REQUIRED",
+   "title": "feat(replay): allow shared CSS rewrite caches",
+   "updatedAt": "2026-12-18T15:39:55Z",
+   "url": "https://github.com/rrweb-io/rrweb/pull/2090"
+  },
+  {
+   "additions": 306,
+   "assignees": [],
+   "author": {
+    "id": "MDQ6VXNlcjkyODY2NjA=",
+    "is_bot": false,
+    "login": "narobertson42",
+    "name": "Nick Robertson"
+   },
+   "changedFiles": 3,
+   "createdAt": "2026-12-18T15:33:59Z",
+   "deletions": 1,
+   "isDraft": false,
+   "labels": [],
+   "mergeable": "MERGEABLE",
+   "number": 2089,
+   "reviewDecision": "REVIEW_REQUIRED",
+   "title": "perf(rrdom): minimize moves in large document heads",
+   "updatedAt": "2026-12-18T15:36:10Z",
+   "url": "https://github.com/rrweb-io/rrweb/pull/2089"
+  },
+  {
+   "additions": 1509,
+   "assignees": [],
+   "author": {
+    "id": "MDQ6VXNlcjQxMDY=",
+    "is_bot": false,
+    "login": "Juice10",
+    "name": "Justin Halsall"
+   },
+   "changedFiles": 12,
+   "createdAt": "2026-12-18T10:00:16Z",
+   "deletions": 68,
+   "isDraft": false,
+   "labels": [],
+   "mergeable": "MERGEABLE",
+   "number": 2087,
+   "reviewDecision": "REVIEW_REQUIRED",
+   "title": "fix(rrweb): record and replay selections in `<select multiple>`",
+   "updatedAt": "2026-12-26T11:45:35Z",
+   "url": "https://github.com/rrweb-io/rrweb/pull/2087"
+  },
+  {
+   "additions": 50,
    "assignees": [],
    "author": {
     "id": "U_kgDOCkCJrA",
@@ -18,14 +750,21 @@
    "labels": [],
    "mergeable": "MERGEABLE",
    "number": 2086,
-   "reviewDecision": "REVIEW_REQUIRED",
+   "reviewDecision": "CHANGES_REQUESTED",
    "title": "fix(record): record option.selected changes on the owning select",
-   "updatedAt": "2026-12-15T03:33:56Z",
+   "updatedAt": "2026-12-18T11:29:22Z",
    "url": "https://github.com/rrweb-io/rrweb/pull/2086"
   },
   {
    "additions": 113,
-   "assignees": [],
+   "assignees": [
+    {
+     "id": "MDQ6VXNlcjE1Njc4MA==",
+     "login": "eoghanmurray",
+     "name": "Eoghan Murray",
+     "databaseId": 156780
+    }
+   ],
    "author": {
     "id": "MDQ6VXNlcjkyODY2NjA=",
     "is_bot": false,
@@ -41,93 +780,11 @@
    "number": 2085,
    "reviewDecision": "REVIEW_REQUIRED",
    "title": "fix(replay): forget the poster FullSnapshot once another is built",
-   "updatedAt": "2026-12-14T21:25:33Z",
+   "updatedAt": "2026-12-18T09:59:13Z",
    "url": "https://github.com/rrweb-io/rrweb/pull/2085"
   },
   {
-   "additions": 9,
-   "assignees": [],
-   "author": {
-    "id": "MDQ6VXNlcjkyODY2NjA=",
-    "is_bot": false,
-    "login": "narobertson42",
-    "name": "Nick Robertson"
-   },
-   "changedFiles": 2,
-   "createdAt": "2026-12-14T21:25:26Z",
-   "deletions": 3,
-   "isDraft": false,
-   "labels": [],
-   "mergeable": "MERGEABLE",
-   "number": 2084,
-   "reviewDecision": "REVIEW_REQUIRED",
-   "title": "perf(snapshot): track visited rules in a WeakSet in the hover-class plugin",
-   "updatedAt": "2026-12-14T21:25:31Z",
-   "url": "https://github.com/rrweb-io/rrweb/pull/2084"
-  },
-  {
-   "additions": 28956,
-   "assignees": [],
-   "author": {
-    "id": "MDQ6VXNlcjQxMDY=",
-    "is_bot": false,
-    "login": "Juice10",
-    "name": "Justin Halsall"
-   },
-   "changedFiles": 112,
-   "createdAt": "2026-12-11T17:33:30Z",
-   "deletions": 20,
-   "isDraft": false,
-   "labels": [],
-   "mergeable": "MERGEABLE",
-   "number": 2083,
-   "reviewDecision": "REVIEW_REQUIRED",
-   "title": "feat(cli): add @rrweb/cli and the rrweb-frontend-replay-proof agent skill",
-   "updatedAt": "2026-12-16T17:17:34Z",
-   "url": "https://github.com/rrweb-io/rrweb/pull/2083"
-  },
-  {
-   "additions": 55,
-   "assignees": [],
-   "author": {
-    "id": "MDQ6VXNlcjcyMTkxNTA1",
-    "is_bot": false,
-    "login": "farisbasha",
-    "name": "Faris Basha TM"
-   },
-   "changedFiles": 3,
-   "createdAt": "2026-12-11T03:15:30Z",
-   "deletions": 2,
-   "isDraft": false,
-   "labels": [],
-   "mergeable": "MERGEABLE",
-   "number": 2082,
-   "reviewDecision": "REVIEW_REQUIRED",
-   "title": "fix(rrweb-snapshot): handle whitespace inside url() in absolutifyURLs",
-   "updatedAt": "2026-12-11T03:15:36Z",
-   "url": "https://github.com/rrweb-io/rrweb/pull/2082"
-  },
-  {
-   "additions": 186,
-   "assignees": [],
-   "author": {
-    "is_bot": true,
-    "login": "app/github-actions"
-   },
-   "changedFiles": 45,
-   "createdAt": "2026-12-10T16:10:30Z",
-   "deletions": 74,
-   "isDraft": false,
-   "labels": [],
-   "mergeable": "MERGEABLE",
-   "number": 2081,
-   "reviewDecision": "REVIEW_REQUIRED",
-   "title": "Version Packages",
-   "updatedAt": "2026-12-10T16:10:36Z",
-   "url": "https://github.com/rrweb-io/rrweb/pull/2081"
-  },
-  {
-   "additions": 771,
+   "additions": 902,
    "assignees": [],
    "author": {
     "id": "MDQ6VXNlcjQxMDY=",
@@ -144,7 +801,7 @@
    "number": 2078,
    "reviewDecision": "REVIEW_REQUIRED",
    "title": "feat(browser-client): record the visitor's browser, OS, device type and touch capability",
-   "updatedAt": "2026-12-18T07:54:22Z",
+   "updatedAt": "2026-12-22T07:25:12Z",
    "url": "https://github.com/rrweb-io/rrweb/pull/2078"
   },
   {
@@ -168,33 +825,12 @@
    "deletions": 19,
    "isDraft": false,
    "labels": [],
-   "mergeable": "MERGEABLE",
+   "mergeable": "CONFLICTING",
    "number": 2077,
    "reviewDecision": "REVIEW_REQUIRED",
    "title": "Strengthen password masking when login forms reveal or replace password fields",
    "updatedAt": "2026-12-17T13:52:34Z",
    "url": "https://github.com/rrweb-io/rrweb/pull/2077"
-  },
-  {
-   "additions": 1,
-   "assignees": [],
-   "author": {
-    "id": "MDQ6VXNlcjQxMDY=",
-    "is_bot": false,
-    "login": "Juice10",
-    "name": "Justin Halsall"
-   },
-   "changedFiles": 1,
-   "createdAt": "2026-12-08T22:03:38Z",
-   "deletions": 1,
-   "isDraft": false,
-   "labels": [],
-   "mergeable": "MERGEABLE",
-   "number": 2076,
-   "reviewDecision": "REVIEW_REQUIRED",
-   "title": "[Snyk] Security upgrade fflate from 0.4.9 to 0.8.4",
-   "updatedAt": "2026-12-08T22:06:42Z",
-   "url": "https://github.com/rrweb-io/rrweb/pull/2076"
   },
   {
    "additions": 47,
@@ -235,7 +871,7 @@
    "number": 2074,
    "reviewDecision": "",
    "title": "fix(replay): stop the playhead exactly where a skip ends (alternative to #2044)",
-   "updatedAt": "2026-12-14T16:40:56Z",
+   "updatedAt": "2026-12-24T13:58:16Z",
    "url": "https://github.com/rrweb-io/rrweb/pull/2074"
   },
   {
@@ -273,7 +909,7 @@
    "deletions": 1,
    "isDraft": false,
    "labels": [],
-   "mergeable": "MERGEABLE",
+   "mergeable": "CONFLICTING",
    "number": 2072,
    "reviewDecision": "REVIEW_REQUIRED",
    "title": "Format staged changes with Prettier before committing",
@@ -319,11 +955,11 @@
    "number": 2067,
    "reviewDecision": "REVIEW_REQUIRED",
    "title": "refactor(record): simplify getWindowScroll",
-   "updatedAt": "2026-12-05T07:57:53Z",
+   "updatedAt": "2026-12-28T11:51:46Z",
    "url": "https://github.com/rrweb-io/rrweb/pull/2067"
   },
   {
-   "additions": 40,
+   "additions": 41,
    "assignees": [],
    "author": {
     "id": "MDQ6VXNlcjQ1NTY2Nzg0",
@@ -338,9 +974,9 @@
    "labels": [],
    "mergeable": "MERGEABLE",
    "number": 2062,
-   "reviewDecision": "REVIEW_REQUIRED",
+   "reviewDecision": "APPROVED",
    "title": "fix(record): record text selection in same-origin iframes",
-   "updatedAt": "2026-12-04T13:06:33Z",
+   "updatedAt": "2026-12-28T11:21:18Z",
    "url": "https://github.com/rrweb-io/rrweb/pull/2062"
   },
   {
@@ -389,11 +1025,11 @@
    "number": 2059,
    "reviewDecision": "APPROVED",
    "title": "feat(record): make user interaction the single resume signal for freezePage",
-   "updatedAt": "2026-12-08T13:56:36Z",
+   "updatedAt": "2026-12-18T10:38:06Z",
    "url": "https://github.com/rrweb-io/rrweb/pull/2059"
   },
   {
-   "additions": 598,
+   "additions": 665,
    "assignees": [],
    "author": {
     "id": "MDQ6VXNlcjgxMDcyMDY=",
@@ -401,20 +1037,20 @@
     "login": "roggernaut",
     "name": "Rogier Trimpe"
    },
-   "changedFiles": 14,
+   "changedFiles": 32,
    "createdAt": "2026-12-03T15:38:39Z",
-   "deletions": 470,
+   "deletions": 1121,
    "isDraft": false,
    "labels": [],
-   "mergeable": "CONFLICTING",
+   "mergeable": "MERGEABLE",
    "number": 2058,
    "reviewDecision": "REVIEW_REQUIRED",
    "title": "feat(player): upgrade to Svelte 5",
-   "updatedAt": "2026-12-04T15:52:35Z",
+   "updatedAt": "2027-01-01T09:48:23Z",
    "url": "https://github.com/rrweb-io/rrweb/pull/2058"
   },
   {
-   "additions": 1,
+   "additions": 22,
    "assignees": [],
    "author": {
     "id": "MDQ6VXNlcjQxMDY=",
@@ -422,16 +1058,16 @@
     "login": "Juice10",
     "name": "Justin Halsall"
    },
-   "changedFiles": 1,
+   "changedFiles": 2,
    "createdAt": "2026-12-02T01:30:40Z",
-   "deletions": 1,
+   "deletions": 17,
    "isDraft": false,
    "labels": [],
    "mergeable": "CONFLICTING",
    "number": 2057,
    "reviewDecision": "REVIEW_REQUIRED",
    "title": "[Snyk] Security upgrade react-router-dom from 6.23.1 to 7.18.3",
-   "updatedAt": "2026-12-02T01:33:46Z",
+   "updatedAt": "2026-12-25T08:00:41Z",
    "url": "https://github.com/rrweb-io/rrweb/pull/2057"
   },
   {
@@ -455,7 +1091,7 @@
    "deletions": 25,
    "isDraft": false,
    "labels": [],
-   "mergeable": "MERGEABLE",
+   "mergeable": "UNKNOWN",
    "number": 2055,
    "reviewDecision": "APPROVED",
    "title": "fix(rrweb-snapshot): treat a canvas whose pixels cannot be read as blank",
@@ -483,7 +1119,7 @@
    "deletions": 17,
    "isDraft": false,
    "labels": [],
-   "mergeable": "MERGEABLE",
+   "mergeable": "UNKNOWN",
    "number": 2053,
    "reviewDecision": "APPROVED",
    "title": "fix(record): don't record canvas property setters on blocked canvases",
@@ -512,7 +1148,7 @@
    "url": "https://github.com/rrweb-io/rrweb/pull/2052"
   },
   {
-   "additions": 326,
+   "additions": 357,
    "assignees": [],
    "author": {
     "id": "MDQ6VXNlcjgxMDcyMDY=",
@@ -522,14 +1158,14 @@
    },
    "changedFiles": 7,
    "createdAt": "2026-11-28T12:04:01Z",
-   "deletions": 8,
+   "deletions": 70,
    "isDraft": false,
    "labels": [],
    "mergeable": "MERGEABLE",
    "number": 2050,
    "reviewDecision": "",
    "title": "feat(replay): opt-in ripple click effect",
-   "updatedAt": "2026-12-07T15:11:43Z",
+   "updatedAt": "2027-01-01T10:17:07Z",
    "url": "https://github.com/rrweb-io/rrweb/pull/2050"
   },
   {
@@ -575,7 +1211,7 @@
    "url": "https://github.com/rrweb-io/rrweb/pull/2048"
   },
   {
-   "additions": 2309,
+   "additions": 2326,
    "assignees": [],
    "author": {
     "id": "MDQ6VXNlcjgxMDcyMDY=",
@@ -583,20 +1219,20 @@
     "login": "roggernaut",
     "name": "Rogier Trimpe"
    },
-   "changedFiles": 28,
+   "changedFiles": 29,
    "createdAt": "2026-11-26T10:24:27Z",
-   "deletions": 531,
+   "deletions": 532,
    "isDraft": false,
    "labels": [],
    "mergeable": "CONFLICTING",
    "number": 2045,
    "reviewDecision": "",
    "title": "feat(player): opt-in adaptive skip speed and skip indicator",
-   "updatedAt": "2026-12-04T16:38:16Z",
+   "updatedAt": "2026-12-26T11:05:58Z",
    "url": "https://github.com/rrweb-io/rrweb/pull/2045"
   },
   {
-   "additions": 1339,
+   "additions": 1355,
    "assignees": [],
    "author": {
     "id": "MDQ6VXNlcjgxMDcyMDY=",
@@ -604,20 +1240,20 @@
     "login": "roggernaut",
     "name": "Rogier Trimpe"
    },
-   "changedFiles": 8,
+   "changedFiles": 9,
    "createdAt": "2026-11-26T10:24:24Z",
-   "deletions": 66,
+   "deletions": 67,
    "isDraft": false,
    "labels": [],
    "mergeable": "CONFLICTING",
    "number": 2044,
    "reviewDecision": "",
    "title": "fix(replay): land inactivity skips exactly",
-   "updatedAt": "2026-12-04T10:05:14Z",
+   "updatedAt": "2026-12-26T11:05:52Z",
    "url": "https://github.com/rrweb-io/rrweb/pull/2044"
   },
   {
-   "additions": 3834,
+   "additions": 40839,
    "assignees": [],
    "author": {
     "id": "MDQ6VXNlcjgxMDcyMDY=",
@@ -625,16 +1261,16 @@
     "login": "roggernaut",
     "name": "Rogier Trimpe"
    },
-   "changedFiles": 25,
+   "changedFiles": 281,
    "createdAt": "2026-11-26T10:24:21Z",
-   "deletions": 269,
+   "deletions": 2707,
    "isDraft": false,
    "labels": [],
    "mergeable": "MERGEABLE",
    "number": 2043,
    "reviewDecision": "",
    "title": "feat(player): opt-in zoom with cursor follow",
-   "updatedAt": "2026-12-15T16:11:27Z",
+   "updatedAt": "2027-01-01T09:48:28Z",
    "url": "https://github.com/rrweb-io/rrweb/pull/2043"
   },
   {
@@ -659,7 +1295,7 @@
    "url": "https://github.com/rrweb-io/rrweb/pull/2042"
   },
   {
-   "additions": 2301,
+   "additions": 39474,
    "assignees": [],
    "author": {
     "id": "MDQ6VXNlcjgxMDcyMDY=",
@@ -667,20 +1303,20 @@
     "login": "roggernaut",
     "name": "Rogier Trimpe"
    },
-   "changedFiles": 22,
+   "changedFiles": 280,
    "createdAt": "2026-11-26T10:24:16Z",
-   "deletions": 180,
+   "deletions": 2688,
    "isDraft": false,
    "labels": [],
    "mergeable": "MERGEABLE",
    "number": 2041,
    "reviewDecision": "",
    "title": "feat(player): opt-in timeline compression and seek preview",
-   "updatedAt": "2026-12-15T16:11:40Z",
+   "updatedAt": "2027-01-01T09:48:33Z",
    "url": "https://github.com/rrweb-io/rrweb/pull/2041"
   },
   {
-   "additions": 4493,
+   "additions": 41522,
    "assignees": [],
    "author": {
     "id": "MDQ6VXNlcjgxMDcyMDY=",
@@ -688,20 +1324,20 @@
     "login": "roggernaut",
     "name": "Rogier Trimpe"
    },
-   "changedFiles": 28,
+   "changedFiles": 283,
    "createdAt": "2026-11-26T10:24:13Z",
-   "deletions": 227,
+   "deletions": 2523,
    "isDraft": false,
    "labels": [],
    "mergeable": "MERGEABLE",
    "number": 2040,
    "reviewDecision": "",
    "title": "feat(player): opt-in compact toolbar",
-   "updatedAt": "2026-12-15T16:11:32Z",
+   "updatedAt": "2027-01-01T09:48:28Z",
    "url": "https://github.com/rrweb-io/rrweb/pull/2040"
   },
   {
-   "additions": 2623,
+   "additions": 2367,
    "assignees": [],
    "author": {
     "id": "MDQ6VXNlcjgxMDcyMDY=",
@@ -709,20 +1345,20 @@
     "login": "roggernaut",
     "name": "Rogier Trimpe"
    },
-   "changedFiles": 17,
+   "changedFiles": 18,
    "createdAt": "2026-11-26T10:24:11Z",
-   "deletions": 101,
+   "deletions": 121,
    "isDraft": false,
    "labels": [],
    "mergeable": "MERGEABLE",
    "number": 2039,
    "reviewDecision": "",
    "title": "feat(player): opt-in keyboard shortcuts, jump controls and click-to-play",
-   "updatedAt": "2026-12-14T20:20:13Z",
+   "updatedAt": "2027-01-01T10:09:30Z",
    "url": "https://github.com/rrweb-io/rrweb/pull/2039"
   },
   {
-   "additions": 542,
+   "additions": 555,
    "assignees": [],
    "author": {
     "id": "MDQ6VXNlcjE1Njc4MA==",
@@ -739,40 +1375,8 @@
    "number": 2037,
    "reviewDecision": "REVIEW_REQUIRED",
    "title": "rrweb-player: drop `disabled` state so \"Skip Inactive\" can be used interactively",
-   "updatedAt": "2026-12-11T22:39:36Z",
+   "updatedAt": "2026-12-26T11:12:51Z",
    "url": "https://github.com/rrweb-io/rrweb/pull/2037"
-  },
-  {
-   "additions": 643,
-   "assignees": [],
-   "author": {
-    "is_bot": true,
-    "login": "app/dependabot"
-   },
-   "changedFiles": 15,
-   "createdAt": "2026-11-25T10:22:45Z",
-   "deletions": 1060,
-   "isDraft": false,
-   "labels": [
-    {
-     "id": "MDU6TGFiZWwyNTc5NDI2NjAw",
-     "name": "dependencies",
-     "description": "Pull requests that update a dependency file",
-     "color": "0366d6"
-    },
-    {
-     "id": "LA_kwDOCQzxts8AAAADBDXlBA",
-     "name": "javascript",
-     "description": "Pull requests that update javascript code",
-     "color": "168700"
-    }
-   ],
-   "mergeable": "MERGEABLE",
-   "number": 2036,
-   "reviewDecision": "REVIEW_REQUIRED",
-   "title": "chore(deps): bump the npm_and_yarn group across 1 directory with 9 updates",
-   "updatedAt": "2026-12-07T15:18:12Z",
-   "url": "https://github.com/rrweb-io/rrweb/pull/2036"
   },
   {
    "additions": 104,
@@ -788,7 +1392,7 @@
    "deletions": 9,
    "isDraft": false,
    "labels": [],
-   "mergeable": "MERGEABLE",
+   "mergeable": "UNKNOWN",
    "number": 2035,
    "reviewDecision": "APPROVED",
    "title": "fix(replay): apply canvas mutations of one canvas in order",
@@ -796,7 +1400,7 @@
    "url": "https://github.com/rrweb-io/rrweb/pull/2035"
   },
   {
-   "additions": 215,
+   "additions": 387,
    "assignees": [],
    "author": {
     "id": "U_kgDOCFGXqA",
@@ -804,16 +1408,16 @@
     "login": "midagedev",
     "name": ""
    },
-   "changedFiles": 4,
+   "changedFiles": 5,
    "createdAt": "2026-11-25T07:27:39Z",
-   "deletions": 46,
+   "deletions": 0,
    "isDraft": false,
    "labels": [],
    "mergeable": "MERGEABLE",
    "number": 2034,
    "reviewDecision": "REVIEW_REQUIRED",
    "title": "fix(rrweb): record WebGPU canvases in canvas FPS sampling mode",
-   "updatedAt": "2026-12-04T10:06:52Z",
+   "updatedAt": "2026-12-31T00:57:47Z",
    "url": "https://github.com/rrweb-io/rrweb/pull/2034"
   },
   {
@@ -838,7 +1442,7 @@
    "url": "https://github.com/rrweb-io/rrweb/pull/2030"
   },
   {
-   "additions": 49,
+   "additions": 62,
    "assignees": [
     {
      "id": "MDQ6VXNlcjIyMzI1Ng==",
@@ -855,14 +1459,14 @@
    },
    "changedFiles": 3,
    "createdAt": "2026-11-14T18:15:26Z",
-   "deletions": 3,
+   "deletions": 11,
    "isDraft": false,
    "labels": [],
    "mergeable": "MERGEABLE",
    "number": 2026,
-   "reviewDecision": "REVIEW_REQUIRED",
+   "reviewDecision": "CHANGES_REQUESTED",
    "title": "fix(rrweb-snapshot): keep the origin and ignore the base query in absolutifyURLs",
-   "updatedAt": "2026-12-12T17:35:57Z",
+   "updatedAt": "2026-12-22T09:04:35Z",
    "url": "https://github.com/rrweb-io/rrweb/pull/2026"
   },
   {
@@ -894,7 +1498,7 @@
    "url": "https://github.com/rrweb-io/rrweb/pull/2019"
   },
   {
-   "additions": 10463,
+   "additions": 12329,
    "assignees": [],
    "author": {
     "id": "MDQ6VXNlcjgxMDcyMDY=",
@@ -902,16 +1506,16 @@
     "login": "roggernaut",
     "name": "Rogier Trimpe"
    },
-   "changedFiles": 80,
+   "changedFiles": 94,
    "createdAt": "2026-11-11T20:01:15Z",
-   "deletions": 1197,
+   "deletions": 1564,
    "isDraft": false,
    "labels": [],
    "mergeable": "MERGEABLE",
    "number": 2017,
    "reviewDecision": "REVIEW_REQUIRED",
    "title": "feat(web-extension): optional rrweb Cloud mode, connected from the dashboard",
-   "updatedAt": "2026-11-29T13:49:22Z",
+   "updatedAt": "2027-01-02T08:34:53Z",
    "url": "https://github.com/rrweb-io/rrweb/pull/2017"
   },
   {
@@ -949,7 +1553,7 @@
    "deletions": 21,
    "isDraft": false,
    "labels": [],
-   "mergeable": "MERGEABLE",
+   "mergeable": "UNKNOWN",
    "number": 2013,
    "reviewDecision": "REVIEW_REQUIRED",
    "title": "chore: remove NodeList/DOMTokenList forEach polyfill",
@@ -957,7 +1561,7 @@
    "url": "https://github.com/rrweb-io/rrweb/pull/2013"
   },
   {
-   "additions": 570,
+   "additions": 1330,
    "assignees": [],
    "author": {
     "id": "MDQ6VXNlcjgxMDcyMDY=",
@@ -965,7 +1569,7 @@
     "login": "roggernaut",
     "name": "Rogier Trimpe"
    },
-   "changedFiles": 15,
+   "changedFiles": 16,
    "createdAt": "2026-11-09T12:37:26Z",
    "deletions": 1,
    "isDraft": false,
@@ -973,30 +1577,9 @@
    "mergeable": "MERGEABLE",
    "number": 2008,
    "reviewDecision": "REVIEW_REQUIRED",
-   "title": "feat(record): keydown plugin, to enable end-to-end test generation from recordings",
-   "updatedAt": "2026-11-09T13:10:10Z",
+   "title": "feat(record): user action plugin, to enable end-to-end test generation from recordings",
+   "updatedAt": "2026-12-29T09:26:55Z",
    "url": "https://github.com/rrweb-io/rrweb/pull/2008"
-  },
-  {
-   "additions": 398,
-   "assignees": [],
-   "author": {
-    "id": "MDQ6VXNlcjQxMDY=",
-    "is_bot": false,
-    "login": "Juice10",
-    "name": "Justin Halsall"
-   },
-   "changedFiles": 43,
-   "createdAt": "2026-11-06T14:04:06Z",
-   "deletions": 732,
-   "isDraft": false,
-   "labels": [],
-   "mergeable": "UNKNOWN",
-   "number": 2006,
-   "reviewDecision": "REVIEW_REQUIRED",
-   "title": "chore(test): upgrade Vitest to 5 for Vite 8",
-   "updatedAt": "2026-11-06T16:46:33Z",
-   "url": "https://github.com/rrweb-io/rrweb/pull/2006"
   },
   {
    "additions": 369,
@@ -1082,7 +1665,7 @@
    "deletions": 16,
    "isDraft": false,
    "labels": [],
-   "mergeable": "MERGEABLE",
+   "mergeable": "UNKNOWN",
    "number": 1988,
    "reviewDecision": "CHANGES_REQUESTED",
    "title": "fix(record/mutation): extend walk-up through ShadowRoot to host",
@@ -1132,7 +1715,7 @@
    "url": "https://github.com/rrweb-io/rrweb/pull/1984"
   },
   {
-   "additions": 1404,
+   "additions": 1203,
    "assignees": [],
    "author": {
     "id": "MDQ6VXNlcjgxMDcyMDY=",
@@ -1142,18 +1725,18 @@
    },
    "changedFiles": 8,
    "createdAt": "2026-10-26T13:51:54Z",
-   "deletions": 27,
+   "deletions": 25,
    "isDraft": false,
    "labels": [],
    "mergeable": "MERGEABLE",
    "number": 1983,
    "reviewDecision": "CHANGES_REQUESTED",
    "title": "feat(replay): smoothCursor and smoothScroll options",
-   "updatedAt": "2026-11-28T22:09:43Z",
+   "updatedAt": "2027-01-01T10:17:04Z",
    "url": "https://github.com/rrweb-io/rrweb/pull/1983"
   },
   {
-   "additions": 2362,
+   "additions": 2331,
    "assignees": [],
    "author": {
     "id": "MDQ6VXNlcjgxMDcyMDY=",
@@ -1170,7 +1753,7 @@
    "number": 1982,
    "reviewDecision": "CHANGES_REQUESTED",
    "title": "feat(replay): show the element's cursor in the replayer",
-   "updatedAt": "2026-12-14T16:42:03Z",
+   "updatedAt": "2027-01-01T10:17:01Z",
    "url": "https://github.com/rrweb-io/rrweb/pull/1982"
   },
   {
@@ -1208,7 +1791,7 @@
    "deletions": 98,
    "isDraft": false,
    "labels": [],
-   "mergeable": "CONFLICTING",
+   "mergeable": "UNKNOWN",
    "number": 1978,
    "reviewDecision": "REVIEW_REQUIRED",
    "title": "feat(record): 支持 closed Shadow DOM 录制与回放",
@@ -1216,7 +1799,7 @@
    "url": "https://github.com/rrweb-io/rrweb/pull/1978"
   },
   {
-   "additions": 2130,
+   "additions": 1595,
    "assignees": [
     {
      "id": "MDQ6VXNlcjE1Njc4MA==",
@@ -1231,16 +1814,16 @@
     "login": "Juice10",
     "name": "Justin Halsall"
    },
-   "changedFiles": 22,
+   "changedFiles": 14,
    "createdAt": "2026-10-23T12:56:57Z",
-   "deletions": 340,
+   "deletions": 174,
    "isDraft": false,
    "labels": [],
-   "mergeable": "CONFLICTING",
+   "mergeable": "MERGEABLE",
    "number": 1975,
-   "reviewDecision": "",
+   "reviewDecision": "REVIEW_REQUIRED",
    "title": "fix(record): scope cleanup to document and recording lifetimes",
-   "updatedAt": "2026-10-29T11:25:53Z",
+   "updatedAt": "2026-12-25T08:04:31Z",
    "url": "https://github.com/rrweb-io/rrweb/pull/1975"
   },
   {
@@ -1286,27 +1869,6 @@
    "url": "https://github.com/rrweb-io/rrweb/pull/1966"
   },
   {
-   "additions": 291,
-   "assignees": [],
-   "author": {
-    "id": "MDQ6VXNlcjQxMDY=",
-    "is_bot": false,
-    "login": "Juice10",
-    "name": "Justin Halsall"
-   },
-   "changedFiles": 7,
-   "createdAt": "2026-10-15T16:28:06Z",
-   "deletions": 27,
-   "isDraft": true,
-   "labels": [],
-   "mergeable": "CONFLICTING",
-   "number": 1963,
-   "reviewDecision": "REVIEW_REQUIRED",
-   "title": "fix: release stopped recorder mutation buffers and snapshots",
-   "updatedAt": "2026-10-15T16:32:02Z",
-   "url": "https://github.com/rrweb-io/rrweb/pull/1963"
-  },
-  {
    "additions": 87,
    "assignees": [],
    "author": {
@@ -1320,7 +1882,7 @@
    "deletions": 0,
    "isDraft": false,
    "labels": [],
-   "mergeable": "MERGEABLE",
+   "mergeable": "UNKNOWN",
    "number": 1962,
    "reviewDecision": "REVIEW_REQUIRED",
    "title": "fix(network): retain status and timing without Resource Timing",
@@ -1328,7 +1890,7 @@
    "url": "https://github.com/rrweb-io/rrweb/pull/1962"
   },
   {
-   "additions": 8619,
+   "additions": 45634,
    "assignees": [],
    "author": {
     "id": "MDQ6VXNlcjQxMDY=",
@@ -1336,16 +1898,16 @@
     "login": "Juice10",
     "name": "Justin Halsall"
    },
-   "changedFiles": 51,
+   "changedFiles": 307,
    "createdAt": "2026-10-07T14:31:20Z",
-   "deletions": 477,
+   "deletions": 3076,
    "isDraft": false,
    "labels": [],
    "mergeable": "MERGEABLE",
    "number": 1954,
    "reviewDecision": "CHANGES_REQUESTED",
    "title": "feat(rrweb-player): add public external timeline-marker API",
-   "updatedAt": "2026-12-15T16:10:27Z",
+   "updatedAt": "2027-01-01T09:48:11Z",
    "url": "https://github.com/rrweb-io/rrweb/pull/1954"
   },
   {
@@ -1459,7 +2021,7 @@
      "color": "ededed"
     }
    ],
-   "mergeable": "MERGEABLE",
+   "mergeable": "UNKNOWN",
    "number": 1936,
    "reviewDecision": "REVIEW_REQUIRED",
    "title": "fix(web-extension): prevent cross-origin recording leaks",
@@ -1467,7 +2029,7 @@
    "url": "https://github.com/rrweb-io/rrweb/pull/1936"
   },
   {
-   "additions": 319,
+   "additions": 406,
    "assignees": [],
    "author": {
     "id": "MDQ6VXNlcjQxMDY=",
@@ -1477,18 +2039,18 @@
    },
    "changedFiles": 6,
    "createdAt": "2026-09-08T13:29:32Z",
-   "deletions": 27,
+   "deletions": 17,
    "isDraft": false,
    "labels": [],
-   "mergeable": "CONFLICTING",
+   "mergeable": "MERGEABLE",
    "number": 1934,
    "reviewDecision": "REVIEW_REQUIRED",
    "title": "fix: recover native Proxy using shared iframe lookup",
-   "updatedAt": "2026-09-10T14:06:54Z",
+   "updatedAt": "2026-12-26T11:38:00Z",
    "url": "https://github.com/rrweb-io/rrweb/pull/1934"
   },
   {
-   "additions": 484,
+   "additions": 494,
    "assignees": [],
    "author": {
     "id": "MDQ6VXNlcjE1Njc4MA==",
@@ -1498,14 +2060,14 @@
    },
    "changedFiles": 14,
    "createdAt": "2026-09-08T12:03:54Z",
-   "deletions": 223,
+   "deletions": 233,
    "isDraft": false,
    "labels": [],
-   "mergeable": "CONFLICTING",
+   "mergeable": "MERGEABLE",
    "number": 1933,
    "reviewDecision": "REVIEW_REQUIRED",
    "title": "Collapse multiple text/attribute mutations when throttled (or frozen) & add per-element throttling config",
-   "updatedAt": "2026-10-27T22:10:07Z",
+   "updatedAt": "2026-12-24T16:59:20Z",
    "url": "https://github.com/rrweb-io/rrweb/pull/1933"
   },
   {
@@ -1522,11 +2084,11 @@
    "deletions": 34,
    "isDraft": true,
    "labels": [],
-   "mergeable": "UNKNOWN",
+   "mergeable": "MERGEABLE",
    "number": 1927,
    "reviewDecision": "REVIEW_REQUIRED",
    "title": "fix(rrweb): record iframe canvas drawImage mutations",
-   "updatedAt": "2026-09-04T13:01:06Z",
+   "updatedAt": "2026-12-25T07:59:12Z",
    "url": "https://github.com/rrweb-io/rrweb/pull/1927"
   },
   {
@@ -1543,7 +2105,7 @@
    "deletions": 1,
    "isDraft": false,
    "labels": [],
-   "mergeable": "UNKNOWN",
+   "mergeable": "MERGEABLE",
    "number": 1917,
    "reviewDecision": "REVIEW_REQUIRED",
    "title": "feat(rrweb): add `adaptCssInTextMutations` player config option",
@@ -1564,7 +2126,7 @@
    "deletions": 2948,
    "isDraft": false,
    "labels": [],
-   "mergeable": "UNKNOWN",
+   "mergeable": "CONFLICTING",
    "number": 1914,
    "reviewDecision": "REVIEW_REQUIRED",
    "title": "Click track plugin (Heatmaps)",
@@ -1606,33 +2168,12 @@
    "deletions": 19,
    "isDraft": true,
    "labels": [],
-   "mergeable": "UNKNOWN",
+   "mergeable": "CONFLICTING",
    "number": 1909,
    "reviewDecision": "REVIEW_REQUIRED",
    "title": "Add configurable web-extension session uploads",
    "updatedAt": "2026-07-22T15:09:01Z",
    "url": "https://github.com/rrweb-io/rrweb/pull/1909"
-  },
-  {
-   "additions": 78,
-   "assignees": [],
-   "author": {
-    "id": "MDQ6VXNlcjE1Njc4MA==",
-    "is_bot": false,
-    "login": "eoghanmurray",
-    "name": "Eoghan Murray"
-   },
-   "changedFiles": 3,
-   "createdAt": "2026-07-18T09:34:14Z",
-   "deletions": 52,
-   "isDraft": false,
-   "labels": [],
-   "mergeable": "MERGEABLE",
-   "number": 1907,
-   "reviewDecision": "APPROVED",
-   "title": "Replay mutation DOMException refactor",
-   "updatedAt": "2026-12-08T14:36:53Z",
-   "url": "https://github.com/rrweb-io/rrweb/pull/1907"
   },
   {
    "additions": 55,
@@ -1690,7 +2231,7 @@
    "deletions": 23,
    "isDraft": false,
    "labels": [],
-   "mergeable": "MERGEABLE",
+   "mergeable": "UNKNOWN",
    "number": 1897,
    "reviewDecision": "REVIEW_REQUIRED",
    "title": "feat(rrweb-snapshot): support more user-action pseudo-classes for rebuild",
@@ -1698,7 +2239,7 @@
    "url": "https://github.com/rrweb-io/rrweb/pull/1897"
   },
   {
-   "additions": 1634,
+   "additions": 1625,
    "assignees": [],
    "author": {
     "id": "MDQ6VXNlcjQxMDY=",
@@ -1706,16 +2247,16 @@
     "login": "Juice10",
     "name": "Justin Halsall"
    },
-   "changedFiles": 38,
+   "changedFiles": 39,
    "createdAt": "2026-06-27T19:46:58Z",
-   "deletions": 124,
+   "deletions": 126,
    "isDraft": false,
    "labels": [],
    "mergeable": "CONFLICTING",
    "number": 1892,
    "reviewDecision": "REVIEW_REQUIRED",
    "title": "fix: clean up plugin dependency metadata",
-   "updatedAt": "2026-07-07T08:48:30Z",
+   "updatedAt": "2026-12-25T07:58:24Z",
    "url": "https://github.com/rrweb-io/rrweb/pull/1892"
   },
   {
@@ -1732,7 +2273,7 @@
    "deletions": 9,
    "isDraft": false,
    "labels": [],
-   "mergeable": "UNKNOWN",
+   "mergeable": "CONFLICTING",
    "number": 1879,
    "reviewDecision": "REVIEW_REQUIRED",
    "title": "fix(rrweb-player): resolve Svelte browser runtime",
@@ -1845,27 +2386,6 @@
    "url": "https://github.com/rrweb-io/rrweb/pull/1856"
   },
   {
-   "additions": 4922,
-   "assignees": [],
-   "author": {
-    "id": "MDQ6VXNlcjQxMDY=",
-    "is_bot": false,
-    "login": "Juice10",
-    "name": "Justin Halsall"
-   },
-   "changedFiles": 52,
-   "createdAt": "2026-06-01T12:50:13Z",
-   "deletions": 147,
-   "isDraft": true,
-   "labels": [],
-   "mergeable": "MERGEABLE",
-   "number": 1848,
-   "reviewDecision": "",
-   "title": "Prepare browser client for next release",
-   "updatedAt": "2026-06-01T18:12:08Z",
-   "url": "https://github.com/rrweb-io/rrweb/pull/1848"
-  },
-  {
    "additions": 12273,
    "assignees": [],
    "author": {
@@ -1879,7 +2399,7 @@
    "deletions": 158634,
    "isDraft": false,
    "labels": [],
-   "mergeable": "UNKNOWN",
+   "mergeable": "CONFLICTING",
    "number": 1843,
    "reviewDecision": "REVIEW_REQUIRED",
    "title": "[codex] migrate to pnpm",
@@ -1929,27 +2449,6 @@
    "url": "https://github.com/rrweb-io/rrweb/pull/1830"
   },
   {
-   "additions": 529,
-   "assignees": [],
-   "author": {
-    "id": "MDQ6VXNlcjQxMDY=",
-    "is_bot": false,
-    "login": "Juice10",
-    "name": "Justin Halsall"
-   },
-   "changedFiles": 1,
-   "createdAt": "2026-05-12T15:04:45Z",
-   "deletions": 0,
-   "isDraft": true,
-   "labels": [],
-   "mergeable": "UNKNOWN",
-   "number": 1828,
-   "reviewDecision": "REVIEW_REQUIRED",
-   "title": "Draft: plan next prerelease channel",
-   "updatedAt": "2026-06-08T08:41:23Z",
-   "url": "https://github.com/rrweb-io/rrweb/pull/1828"
-  },
-  {
    "additions": 113,
    "assignees": [],
    "author": {
@@ -1963,7 +2462,7 @@
    "deletions": 5,
    "isDraft": false,
    "labels": [],
-   "mergeable": "CONFLICTING",
+   "mergeable": "UNKNOWN",
    "number": 1814,
    "reviewDecision": "CHANGES_REQUESTED",
    "title": "fix: use untainted add/remove event listener methods in on func",
@@ -2005,11 +2504,11 @@
    "deletions": 0,
    "isDraft": false,
    "labels": [],
-   "mergeable": "UNKNOWN",
+   "mergeable": "MERGEABLE",
    "number": 1810,
    "reviewDecision": "REVIEW_REQUIRED",
    "title": "[build] Keep annotate job green on lint findings",
-   "updatedAt": "2026-06-08T08:41:22Z",
+   "updatedAt": "2026-12-25T07:54:57Z",
    "url": "https://github.com/rrweb-io/rrweb/pull/1810"
   },
   {
@@ -2026,7 +2525,7 @@
    "deletions": 4,
    "isDraft": false,
    "labels": [],
-   "mergeable": "MERGEABLE",
+   "mergeable": "UNKNOWN",
    "number": 1802,
    "reviewDecision": "REVIEW_REQUIRED",
    "title": "fix: treat querySelector/querySelectorAll as methods in untainted pro…",
@@ -2047,7 +2546,7 @@
    "deletions": 57,
    "isDraft": false,
    "labels": [],
-   "mergeable": "MERGEABLE",
+   "mergeable": "UNKNOWN",
    "number": 1800,
    "reviewDecision": "REVIEW_REQUIRED",
    "title": "Add support to allow only specific cross origins",
@@ -2089,86 +2588,12 @@
    "deletions": 2,
    "isDraft": false,
    "labels": [],
-   "mergeable": "MERGEABLE",
+   "mergeable": "UNKNOWN",
    "number": 1796,
    "reviewDecision": "REVIEW_REQUIRED",
    "title": "fix(replay): preserve class attribute text in hoverElements to avoid breaking CSS attribute selectors",
    "updatedAt": "2026-12-04T10:04:24Z",
    "url": "https://github.com/rrweb-io/rrweb/pull/1796"
-  },
-  {
-   "additions": 2,
-   "assignees": [],
-   "author": {
-    "id": "MDQ6VXNlcjQxMDY=",
-    "is_bot": false,
-    "login": "Juice10",
-    "name": "Justin Halsall"
-   },
-   "changedFiles": 1,
-   "createdAt": "2026-02-20T11:31:49Z",
-   "deletions": 3,
-   "isDraft": false,
-   "labels": [],
-   "mergeable": "UNKNOWN",
-   "number": 1792,
-   "reviewDecision": "REVIEW_REQUIRED",
-   "title": "Update prepublish task outputs in turbo.json",
-   "updatedAt": "2026-06-08T08:41:22Z",
-   "url": "https://github.com/rrweb-io/rrweb/pull/1792"
-  },
-  {
-   "additions": 3,
-   "assignees": [],
-   "author": {
-    "id": "MDQ6VXNlcjQxMDY=",
-    "is_bot": false,
-    "login": "Juice10",
-    "name": "Justin Halsall"
-   },
-   "changedFiles": 2,
-   "createdAt": "2026-02-13T15:03:26Z",
-   "deletions": 1,
-   "isDraft": false,
-   "labels": [],
-   "mergeable": "UNKNOWN",
-   "number": 1789,
-   "reviewDecision": "REVIEW_REQUIRED",
-   "title": "[build] Switch tsconfig base moduleResolution to bundler",
-   "updatedAt": "2026-06-08T08:41:22Z",
-   "url": "https://github.com/rrweb-io/rrweb/pull/1789"
-  },
-  {
-   "additions": 438,
-   "assignees": [
-    {
-     "id": "MDQ6VXNlcjQxMDY=",
-     "login": "Juice10",
-     "name": "Justin Halsall",
-     "databaseId": 4106
-    },
-    {
-     "id": "BOT_kgDOC9w8XQ",
-     "login": "Copilot",
-     "name": "",
-     "databaseId": 198982749
-    }
-   ],
-   "author": {
-    "is_bot": true,
-    "login": "app/copilot-swe-agent"
-   },
-   "changedFiles": 27,
-   "createdAt": "2026-01-02T10:29:00Z",
-   "deletions": 190,
-   "isDraft": false,
-   "labels": [],
-   "mergeable": "UNKNOWN",
-   "number": 1768,
-   "reviewDecision": "REVIEW_REQUIRED",
-   "title": "Fix timeout calculation to account for event duration and playback speed",
-   "updatedAt": "2026-06-08T08:41:21Z",
-   "url": "https://github.com/rrweb-io/rrweb/pull/1768"
   },
   {
    "additions": 9,
@@ -2303,7 +2728,7 @@
    "deletions": 1,
    "isDraft": false,
    "labels": [],
-   "mergeable": "MERGEABLE",
+   "mergeable": "UNKNOWN",
    "number": 1737,
    "reviewDecision": "REVIEW_REQUIRED",
    "title": "image currentSrc property can sometimes be undefined",
@@ -2359,7 +2784,7 @@
    "deletions": 85,
    "isDraft": false,
    "labels": [],
-   "mergeable": "CONFLICTING",
+   "mergeable": "UNKNOWN",
    "number": 1733,
    "reviewDecision": "CHANGES_REQUESTED",
    "title": "fix(rrweb-snapshot): absolutifyURLs function calculation error in some scenario",
@@ -2443,7 +2868,7 @@
    "deletions": 18,
    "isDraft": false,
    "labels": [],
-   "mergeable": "MERGEABLE",
+   "mergeable": "UNKNOWN",
    "number": 1722,
    "reviewDecision": "REVIEW_REQUIRED",
    "title": "refactor(rrweb/scripts/repl.js): 增强录制脚本注入的鲁棒性与安全性",
@@ -2464,7 +2889,7 @@
    "deletions": 0,
    "isDraft": false,
    "labels": [],
-   "mergeable": "MERGEABLE",
+   "mergeable": "UNKNOWN",
    "number": 1718,
    "reviewDecision": "REVIEW_REQUIRED",
    "title": "fix (rrdom): Fix edge case where oldChild can become detach causing the recursive function to end early",
@@ -2485,7 +2910,7 @@
    "deletions": 0,
    "isDraft": false,
    "labels": [],
-   "mergeable": "MERGEABLE",
+   "mergeable": "UNKNOWN",
    "number": 1711,
    "reviewDecision": "REVIEW_REQUIRED",
    "title": "fix(rrweb-snapshot): inserting doctype element",
@@ -2590,7 +3015,7 @@
    "deletions": 1,
    "isDraft": false,
    "labels": [],
-   "mergeable": "MERGEABLE",
+   "mergeable": "UNKNOWN",
    "number": 1686,
    "reviewDecision": "REVIEW_REQUIRED",
    "title": "fix: prevent unnecessary error throwing in stringifyRule",
@@ -2618,11 +3043,11 @@
    "deletions": 8,
    "isDraft": false,
    "labels": [],
-   "mergeable": "UNKNOWN",
+   "mergeable": "CONFLICTING",
    "number": 1681,
    "reviewDecision": "REVIEW_REQUIRED",
    "title": "fix(postcss-hover-classes): avoid large regex overflow by filtering selectors",
-   "updatedAt": "2026-10-26T11:01:40Z",
+   "updatedAt": "2026-12-18T10:02:38Z",
    "url": "https://github.com/rrweb-io/rrweb/pull/1681"
   },
   {
@@ -2646,7 +3071,7 @@
      "color": "D60205"
     }
    ],
-   "mergeable": "CONFLICTING",
+   "mergeable": "UNKNOWN",
    "number": 1679,
    "reviewDecision": "CHANGES_REQUESTED",
    "title": "Adds configuration of postmessage target origin for security purposes",
@@ -2744,7 +3169,7 @@
    "deletions": 7,
    "isDraft": false,
    "labels": [],
-   "mergeable": "CONFLICTING",
+   "mergeable": "UNKNOWN",
    "number": 1641,
    "reviewDecision": "REVIEW_REQUIRED",
    "title": "fix: preserve adopted styles from nodes being removed when virtual dom is in use",
@@ -2786,7 +3211,7 @@
    "deletions": 4,
    "isDraft": false,
    "labels": [],
-   "mergeable": "MERGEABLE",
+   "mergeable": "UNKNOWN",
    "number": 1635,
    "reviewDecision": "REVIEW_REQUIRED",
    "title": "fix for loading iframes with custom web components in chrome",
@@ -2807,7 +3232,7 @@
    "deletions": 0,
    "isDraft": false,
    "labels": [],
-   "mergeable": "UNKNOWN",
+   "mergeable": "MERGEABLE",
    "number": 1624,
    "reviewDecision": "REVIEW_REQUIRED",
    "title": "Fix/workaround iframe parent",
@@ -2849,7 +3274,7 @@
    "deletions": 29,
    "isDraft": false,
    "labels": [],
-   "mergeable": "MERGEABLE",
+   "mergeable": "UNKNOWN",
    "number": 1610,
    "reviewDecision": "REVIEW_REQUIRED",
    "title": "Fix for [Bug]: hidden inputs are not masked when maskAllInputs is enabled #1609",
@@ -2870,7 +3295,7 @@
    "deletions": 4,
    "isDraft": false,
    "labels": [],
-   "mergeable": "MERGEABLE",
+   "mergeable": "UNKNOWN",
    "number": 1586,
    "reviewDecision": "REVIEW_REQUIRED",
    "title": "Fix chrome grid template",
@@ -2912,7 +3337,7 @@
    "deletions": 527,
    "isDraft": true,
    "labels": [],
-   "mergeable": "CONFLICTING",
+   "mergeable": "UNKNOWN",
    "number": 1483,
    "reviewDecision": "REVIEW_REQUIRED",
    "title": "improvements to <link rel=\"stylesheet\"> + mutations",
@@ -2933,7 +3358,7 @@
    "deletions": 1112,
    "isDraft": true,
    "labels": [],
-   "mergeable": "UNKNOWN",
+   "mergeable": "CONFLICTING",
    "number": 1480,
    "reviewDecision": "REVIEW_REQUIRED",
    "title": "replay `:hover` rewrite - instead mutate stylesheets",
@@ -2982,7 +3407,7 @@
      "color": "E02DD8"
     }
    ],
-   "mergeable": "UNKNOWN",
+   "mergeable": "CONFLICTING",
    "number": 1475,
    "reviewDecision": "REVIEW_REQUIRED",
    "title": "assets + stylesheet assets",
@@ -3052,7 +3477,7 @@
      "color": "B7623F"
     }
    ],
-   "mergeable": "MERGEABLE",
+   "mergeable": "UNKNOWN",
    "number": 1465,
    "reviewDecision": "CHANGES_REQUESTED",
    "title": "rrweb sends message to cross-origin iframe to force snapshot",
@@ -3073,7 +3498,7 @@
    "deletions": 0,
    "isDraft": false,
    "labels": [],
-   "mergeable": "CONFLICTING",
+   "mergeable": "UNKNOWN",
    "number": 1463,
    "reviewDecision": "REVIEW_REQUIRED",
    "title": "toString for patched methods returns original toString",
@@ -3115,7 +3540,7 @@
    "deletions": 87,
    "isDraft": false,
    "labels": [],
-   "mergeable": "CONFLICTING",
+   "mergeable": "UNKNOWN",
    "number": 1448,
    "reviewDecision": "REVIEW_REQUIRED",
    "title": "Add rrweb-worker package",
@@ -3192,7 +3617,7 @@
      "color": "A78487"
     }
    ],
-   "mergeable": "CONFLICTING",
+   "mergeable": "UNKNOWN",
    "number": 1416,
    "reviewDecision": "REVIEW_REQUIRED",
    "title": "Feature/player style",
@@ -3255,7 +3680,7 @@
    "deletions": 1,
    "isDraft": false,
    "labels": [],
-   "mergeable": "MERGEABLE",
+   "mergeable": "UNKNOWN",
    "number": 1373,
    "reviewDecision": "REVIEW_REQUIRED",
    "title": "allow passing null to maskTextClass/blockClass",
@@ -3276,7 +3701,7 @@
    "deletions": 11,
    "isDraft": false,
    "labels": [],
-   "mergeable": "MERGEABLE",
+   "mergeable": "UNKNOWN",
    "number": 1357,
    "reviewDecision": "CHANGES_REQUESTED",
    "title": "fix: inserted styles lost when moving elements",
@@ -3297,7 +3722,7 @@
    "deletions": 36,
    "isDraft": false,
    "labels": [],
-   "mergeable": "CONFLICTING",
+   "mergeable": "UNKNOWN",
    "number": 1356,
    "reviewDecision": "CHANGES_REQUESTED",
    "title": "use native setTimeout when zone.js is present",
@@ -3360,7 +3785,7 @@
    "deletions": 1,
    "isDraft": false,
    "labels": [],
-   "mergeable": "UNKNOWN",
+   "mergeable": "MERGEABLE",
    "number": 1320,
    "reviewDecision": "REVIEW_REQUIRED",
    "title": "Fix a replay issue where the 500ms timeout was being hit",
@@ -3423,7 +3848,7 @@
    "deletions": 158,
    "isDraft": true,
    "labels": [],
-   "mergeable": "CONFLICTING",
+   "mergeable": "UNKNOWN",
    "number": 1300,
    "reviewDecision": "REVIEW_REQUIRED",
    "title": "fix(perf): benchmark processMutations/addList worst case performance",
@@ -3486,7 +3911,7 @@
    "deletions": 3,
    "isDraft": false,
    "labels": [],
-   "mergeable": "CONFLICTING",
+   "mergeable": "UNKNOWN",
    "number": 1256,
    "reviewDecision": "REVIEW_REQUIRED",
    "title": "feat: add safeCrossOrigin option",
@@ -3598,7 +4023,7 @@
    "deletions": 59,
    "isDraft": false,
    "labels": [],
-   "mergeable": "UNKNOWN",
+   "mergeable": "CONFLICTING",
    "number": 1140,
    "reviewDecision": "REVIEW_REQUIRED",
    "title": "Render full snapshot on scrub to zero",
@@ -3682,7 +4107,7 @@
    "deletions": 40,
    "isDraft": false,
    "labels": [],
-   "mergeable": "UNKNOWN",
+   "mergeable": "CONFLICTING",
    "number": 1023,
    "reviewDecision": "REVIEW_REQUIRED",
    "title": "Use a custom Window object (aka: allow injection of rrweb from an iframe)",
@@ -3958,6 +4383,21 @@
  ],
  "issue": [
   {
+   "assignees": [],
+   "author": {
+    "id": "MDQ6VXNlcjI1MzkwMzM2",
+    "is_bot": false,
+    "login": "Murlors",
+    "name": "Murlors"
+   },
+   "createdAt": "2026-12-28T08:59:22Z",
+   "labels": [],
+   "number": 2109,
+   "title": "[Bug]: @rrweb/browser-client: oversized FullSnapshot events are dropped without retry and split from metadata, producing unplayable recordings",
+   "updatedAt": "2026-12-28T08:59:22Z",
+   "url": "https://github.com/rrweb-io/rrweb/issues/2109"
+  },
+  {
    "assignees": [
     {
      "id": "MDQ6VXNlcjQxMDY=",
@@ -3978,28 +4418,6 @@
    "title": "Recording aborts with an uncaught SecurityError when a canvas is tainted by a cross-origin image",
    "updatedAt": "2026-12-04T10:29:46Z",
    "url": "https://github.com/rrweb-io/rrweb/issues/2054"
-  },
-  {
-   "assignees": [],
-   "author": {
-    "id": "MDQ6VXNlcjE0MjA4ODI5",
-    "is_bot": false,
-    "login": "benjameep",
-    "name": "Benjamin Earl"
-   },
-   "createdAt": "2026-11-18T18:52:37Z",
-   "labels": [
-    {
-     "id": "MDU6TGFiZWwxMDgxNDcxNTQ2",
-     "name": "bug",
-     "description": "Something isn't working",
-     "color": "d73a4a"
-    }
-   ],
-   "number": 2028,
-   "title": "[Bug]: @rrweb/browser-client: secondary recordings upload empty (wsConnectionPaused left true after stop())",
-   "updatedAt": "2026-11-23T09:14:42Z",
-   "url": "https://github.com/rrweb-io/rrweb/issues/2028"
   },
   {
    "assignees": [],
@@ -4207,7 +4625,7 @@
     "id": "MDQ6VXNlcjE0OTkyMzYw",
     "is_bot": false,
     "login": "mossen",
-    "name": "Mohsen"
+    "name": "Mohsen Khodadadi"
    },
    "createdAt": "2026-06-18T07:27:36Z",
    "labels": [
@@ -4320,36 +4738,6 @@
   {
    "assignees": [],
    "author": {
-    "id": "MDQ6VXNlcjExOTY0MTQ1",
-    "is_bot": false,
-    "login": "arredgroup",
-    "name": "Christopher Arredondo"
-   },
-   "createdAt": "2026-02-06T14:01:23Z",
-   "labels": [],
-   "number": 1785,
-   "title": "[Bundle-Size] From alpha.12 to alpha.18 increase more than 150Kb",
-   "updatedAt": "2026-02-06T17:10:54Z",
-   "url": "https://github.com/rrweb-io/rrweb/issues/1785"
-  },
-  {
-   "assignees": [],
-   "author": {
-    "id": "MDQ6VXNlcjE3NDQ2Nzgy",
-    "is_bot": false,
-    "login": "h330894169",
-    "name": ""
-   },
-   "createdAt": "2026-02-03T01:10:19Z",
-   "labels": [],
-   "number": 1778,
-   "title": "为什么没有版本更新了？希望能尽快发布 2.0.0-alpha.19 版本",
-   "updatedAt": "2026-02-06T17:12:15Z",
-   "url": "https://github.com/rrweb-io/rrweb/issues/1778"
-  },
-  {
-   "assignees": [],
-   "author": {
     "id": "MDQ6VXNlcjQ0Nzc2NzY4",
     "is_bot": false,
     "login": "see7788",
@@ -4390,34 +4778,6 @@
    "title": "[Bug]: After sending events via postMessage, rrweb-player does not display any replay.",
    "updatedAt": "2025-10-22T09:34:27Z",
    "url": "https://github.com/rrweb-io/rrweb/issues/1752"
-  },
-  {
-   "assignees": [],
-   "author": {
-    "id": "MDQ6VXNlcjE1Njc4MA==",
-    "is_bot": false,
-    "login": "eoghanmurray",
-    "name": "Eoghan Murray"
-   },
-   "createdAt": "2025-09-19T15:26:08Z",
-   "labels": [
-    {
-     "id": "MDU6TGFiZWwxMDgxNDcxNTQ2",
-     "name": "bug",
-     "description": "Something isn't working",
-     "color": "d73a4a"
-    },
-    {
-     "id": "LA_kwDOCQzxts8AAAABIc6H0w",
-     "name": "2.0",
-     "description": "",
-     "color": "E2480B"
-    }
-   ],
-   "number": 1742,
-   "title": "[Bug]: rrweb record minification size",
-   "updatedAt": "2026-10-19T15:34:45Z",
-   "url": "https://github.com/rrweb-io/rrweb/issues/1742"
   },
   {
    "assignees": [],
@@ -4566,28 +4926,6 @@
    "title": "[Bug]: In Replay, Cross-origin iframe  goes blank after parent takes fullSnapshot",
    "updatedAt": "2025-09-08T06:22:18Z",
    "url": "https://github.com/rrweb-io/rrweb/issues/1720"
-  },
-  {
-   "assignees": [],
-   "author": {
-    "id": "MDQ6VXNlcjUzODU5OTc3",
-    "is_bot": false,
-    "login": "liziwei0108",
-    "name": ""
-   },
-   "createdAt": "2025-07-17T02:35:30Z",
-   "labels": [
-    {
-     "id": "MDU6TGFiZWwxMjAyOTE5ODgy",
-     "name": "feature request",
-     "description": "Things want to be added",
-     "color": "6f88f7"
-    }
-   ],
-   "number": 1717,
-   "title": "[Feature Request]:  Support capturing background images set via CSS (e.g., background: url(...)) in snapshots",
-   "updatedAt": "2025-07-17T02:35:30Z",
-   "url": "https://github.com/rrweb-io/rrweb/issues/1717"
   },
   {
    "assignees": [],
@@ -4810,41 +5148,6 @@
    "url": "https://github.com/rrweb-io/rrweb/issues/1693"
   },
   {
-   "assignees": [
-    {
-     "id": "MDQ6VXNlcjE1Njc4MA==",
-     "login": "eoghanmurray",
-     "name": "Eoghan Murray",
-     "databaseId": 156780
-    }
-   ],
-   "author": {
-    "id": "U_kgDOBtQkPQ",
-    "is_bot": false,
-    "login": "ShaharMintz-checksum",
-    "name": ""
-   },
-   "createdAt": "2025-05-19T13:08:38Z",
-   "labels": [
-    {
-     "id": "MDU6TGFiZWwxMDgxNDcxNTQ2",
-     "name": "bug",
-     "description": "Something isn't working",
-     "color": "d73a4a"
-    },
-    {
-     "id": "LA_kwDOCQzxts8AAAABIc6H0w",
-     "name": "2.0",
-     "description": "",
-     "color": "E2480B"
-    }
-   ],
-   "number": 1692,
-   "title": "[Bug]: CSS splitting causes corrupted css that causes a processing error failing to replay",
-   "updatedAt": "2025-09-17T16:03:36Z",
-   "url": "https://github.com/rrweb-io/rrweb/issues/1692"
-  },
-  {
    "assignees": [],
    "author": {
     "id": "MDQ6VXNlcjM1MzAxNzAx",
@@ -4880,21 +5183,6 @@
    "title": "[Question] Are checkout events emitted in pairs, first meta, then full snapshot?",
    "updatedAt": "2025-12-04T08:45:50Z",
    "url": "https://github.com/rrweb-io/rrweb/issues/1684"
-  },
-  {
-   "assignees": [],
-   "author": {
-    "id": "MDQ6VXNlcjIyMjU1MDI1",
-    "is_bot": false,
-    "login": "HappyPot",
-    "name": ""
-   },
-   "createdAt": "2025-04-16T13:21:09Z",
-   "labels": [],
-   "number": 1682,
-   "title": "rrweb cannot get the correct document object in the js sandbox",
-   "updatedAt": "2025-11-25T11:23:38Z",
-   "url": "https://github.com/rrweb-io/rrweb/issues/1682"
   },
   {
    "assignees": [],
@@ -4965,21 +5253,6 @@
   {
    "assignees": [],
    "author": {
-    "id": "MDQ6VXNlcjQ5MjQyODUw",
-    "is_bot": false,
-    "login": "chuangchen911",
-    "name": ""
-   },
-   "createdAt": "2025-03-29T02:46:53Z",
-   "labels": [],
-   "number": 1671,
-   "title": "Inquiry Regarding rrweb's Versioning Plan and Future Release Schedule",
-   "updatedAt": "2025-12-05T08:16:49Z",
-   "url": "https://github.com/rrweb-io/rrweb/issues/1671"
-  },
-  {
-   "assignees": [],
-   "author": {
     "id": "MDQ6VXNlcjIzMzgwMzYx",
     "is_bot": false,
     "login": "ElvisWangTech",
@@ -5039,21 +5312,6 @@
   {
    "assignees": [],
    "author": {
-    "id": "MDQ6VXNlcjExNjQ5MzAx",
-    "is_bot": false,
-    "login": "fuzing",
-    "name": "Peter"
-   },
-   "createdAt": "2025-03-13T22:49:39Z",
-   "labels": [],
-   "number": 1664,
-   "title": "Any update on moving beyond 2.00-alpha-18?",
-   "updatedAt": "2025-03-13T22:49:39Z",
-   "url": "https://github.com/rrweb-io/rrweb/issues/1664"
-  },
-  {
-   "assignees": [],
-   "author": {
     "id": "U_kgDOB0mZgQ",
     "is_bot": false,
     "login": "jparez",
@@ -5102,36 +5360,6 @@
    "title": "How to use the Plugin Canvas WebRTC Record correctly?",
    "updatedAt": "2025-03-03T14:35:28Z",
    "url": "https://github.com/rrweb-io/rrweb/issues/1661"
-  },
-  {
-   "assignees": [],
-   "author": {
-    "id": "MDQ6VXNlcjQ3MDk5MTU0",
-    "is_bot": false,
-    "login": "samevision",
-    "name": ""
-   },
-   "createdAt": "2025-03-01T11:58:38Z",
-   "labels": [],
-   "number": 1659,
-   "title": "Record only content of specific div?",
-   "updatedAt": "2025-03-01T11:58:38Z",
-   "url": "https://github.com/rrweb-io/rrweb/issues/1659"
-  },
-  {
-   "assignees": [],
-   "author": {
-    "id": "U_kgDOCMjOtg",
-    "is_bot": false,
-    "login": "mohitmalibetterbugs",
-    "name": ""
-   },
-   "createdAt": "2025-02-20T12:43:57Z",
-   "labels": [],
-   "number": 1658,
-   "title": "[Bug] [Chrome Extension] Code Readability Violation – Obfuscated Code in rrweb.js and rrweb-player.js",
-   "updatedAt": "2025-11-10T14:35:20Z",
-   "url": "https://github.com/rrweb-io/rrweb/issues/1658"
   },
   {
    "assignees": [],
@@ -5376,7 +5604,7 @@
    ],
    "number": 1609,
    "title": "[Bug]: hidden inputs are not masked when maskAllInputs is enabled",
-   "updatedAt": "2026-10-23T08:48:19Z",
+   "updatedAt": "2026-12-22T11:37:28Z",
    "url": "https://github.com/rrweb-io/rrweb/issues/1609"
   },
   {
@@ -5422,28 +5650,6 @@
    "title": "[Bug]: domContentLoadedEvent和loadedEvent事件上报间隔1s多，导致页面上报丢失",
    "updatedAt": "2024-12-12T03:54:21Z",
    "url": "https://github.com/rrweb-io/rrweb/issues/1607"
-  },
-  {
-   "assignees": [],
-   "author": {
-    "id": "MDQ6VXNlcjkxNjIzMTk=",
-    "is_bot": false,
-    "login": "hongrunhui",
-    "name": ""
-   },
-   "createdAt": "2024-12-11T13:08:28Z",
-   "labels": [
-    {
-     "id": "MDU6TGFiZWwxMjAyOTE5ODgy",
-     "name": "feature request",
-     "description": "Things want to be added",
-     "color": "6f88f7"
-    }
-   ],
-   "number": 1606,
-   "title": "[Feature Request]: rrweb支持录制JS的运行过程吗？",
-   "updatedAt": "2024-12-11T13:10:30Z",
-   "url": "https://github.com/rrweb-io/rrweb/issues/1606"
   },
   {
    "assignees": [],
@@ -5567,28 +5773,6 @@
    "title": "[Bug]: Getting Error \"The Operation is Insecure\" when setting `recordCanvas` option to `true`",
    "updatedAt": "2024-12-06T07:20:23Z",
    "url": "https://github.com/rrweb-io/rrweb/issues/1591"
-  },
-  {
-   "assignees": [],
-   "author": {
-    "id": "MDQ6VXNlcjU1OTM3MzU2",
-    "is_bot": false,
-    "login": "chetan-187",
-    "name": "Chetan Lohkare"
-   },
-   "createdAt": "2024-10-28T04:56:56Z",
-   "labels": [
-    {
-     "id": "MDU6TGFiZWwxMDgxNDcxNTQ2",
-     "name": "bug",
-     "description": "Something isn't working",
-     "color": "d73a4a"
-    }
-   ],
-   "number": 1590,
-   "title": "[Bug]: The message listener for iframe getting duplicated, if started recording after stop recording. ",
-   "updatedAt": "2024-10-28T10:10:48Z",
-   "url": "https://github.com/rrweb-io/rrweb/issues/1590"
   },
   {
    "assignees": [],
@@ -6227,28 +6411,6 @@
    "url": "https://github.com/rrweb-io/rrweb/issues/1487"
   },
   {
-   "assignees": [],
-   "author": {
-    "id": "MDQ6VXNlcjQ4OTc0ODg0",
-    "is_bot": false,
-    "login": "palinchen",
-    "name": "palinchen"
-   },
-   "createdAt": "2024-05-28T02:01:06Z",
-   "labels": [
-    {
-     "id": "MDU6TGFiZWwxMDgxNDcxNTQ2",
-     "name": "bug",
-     "description": "Something isn't working",
-     "color": "d73a4a"
-    }
-   ],
-   "number": 1486,
-   "title": "[Bug]: use blockSelector to mask img record will throw error: e.matches is not a function",
-   "updatedAt": "2024-06-24T12:22:04Z",
-   "url": "https://github.com/rrweb-io/rrweb/issues/1486"
-  },
-  {
    "assignees": [
     {
      "id": "MDQ6VXNlcjQxMDY=",
@@ -6298,28 +6460,6 @@
    "title": "[Bug]: 前端每十秒save的event发送到controller, data要怎样正确拼接才可以正确回放, 现在我只能播放前十秒, 之后因为拼接出错, 一直播放失败",
    "updatedAt": "2024-05-12T08:23:05Z",
    "url": "https://github.com/rrweb-io/rrweb/issues/1473"
-  },
-  {
-   "assignees": [],
-   "author": {
-    "id": "U_kgDOCgG2Nw",
-    "is_bot": false,
-    "login": "richard-misiak-az",
-    "name": "Richard Misiak (Capgemini)"
-   },
-   "createdAt": "2024-05-09T13:21:49Z",
-   "labels": [
-    {
-     "id": "MDU6TGFiZWwxMDgxNDcxNTQ2",
-     "name": "bug",
-     "description": "Something isn't working",
-     "color": "d73a4a"
-    }
-   ],
-   "number": 1472,
-   "title": "[Bug]: Seeking within player doesn't correctly handle scrolling",
-   "updatedAt": "2024-06-14T08:25:19Z",
-   "url": "https://github.com/rrweb-io/rrweb/issues/1472"
   },
   {
    "assignees": [],
@@ -6520,28 +6660,6 @@
   {
    "assignees": [],
    "author": {
-    "id": "MDQ6VXNlcjQ5MjQyODUw",
-    "is_bot": false,
-    "login": "chuangchen911",
-    "name": ""
-   },
-   "createdAt": "2024-03-04T02:45:18Z",
-   "labels": [
-    {
-     "id": "MDU6TGFiZWwxMjAyOTE5ODgy",
-     "name": "feature request",
-     "description": "Things want to be added",
-     "color": "6f88f7"
-    }
-   ],
-   "number": 1420,
-   "title": "[Feature Request]: When will the 2.0.0 official version be released?",
-   "updatedAt": "2025-03-18T01:27:36Z",
-   "url": "https://github.com/rrweb-io/rrweb/issues/1420"
-  },
-  {
-   "assignees": [],
-   "author": {
     "id": "MDQ6VXNlcjY4MDg4OTAx",
     "is_bot": false,
     "login": "nikoguo",
@@ -6674,28 +6792,6 @@
   {
    "assignees": [],
    "author": {
-    "id": "MDQ6VXNlcjkwMTc2Nzc4",
-    "is_bot": false,
-    "login": "ashokduraikeg",
-    "name": ""
-   },
-   "createdAt": "2024-02-12T12:51:30Z",
-   "labels": [
-    {
-     "id": "MDU6TGFiZWwxMDgxNDcxNTQ2",
-     "name": "bug",
-     "description": "Something isn't working",
-     "color": "d73a4a"
-    }
-   ],
-   "number": 1409,
-   "title": "[Bug]: rrweb is throwing error if blockSelector is used and the matched element is not found.",
-   "updatedAt": "2024-06-24T14:52:43Z",
-   "url": "https://github.com/rrweb-io/rrweb/issues/1409"
-  },
-  {
-   "assignees": [],
-   "author": {
     "id": "MDQ6VXNlcjQwMTI2Mw==",
     "is_bot": false,
     "login": "macalinao",
@@ -6804,35 +6900,6 @@
    "url": "https://github.com/rrweb-io/rrweb/issues/1391"
   },
   {
-   "assignees": [
-    {
-     "id": "MDQ6VXNlcjE1Njc4MA==",
-     "login": "eoghanmurray",
-     "name": "Eoghan Murray",
-     "databaseId": 156780
-    }
-   ],
-   "author": {
-    "id": "MDQ6VXNlcjEwNzg5NDk=",
-    "is_bot": false,
-    "login": "ababik",
-    "name": "ababik"
-   },
-   "createdAt": "2024-01-04T19:39:47Z",
-   "labels": [
-    {
-     "id": "MDU6TGFiZWwxMDgxNDcxNTQ2",
-     "name": "bug",
-     "description": "Something isn't working",
-     "color": "d73a4a"
-    }
-   ],
-   "number": 1385,
-   "title": "[Bug]: maskInputFn is ignored during the creation of the full snapshot",
-   "updatedAt": "2024-01-05T11:00:28Z",
-   "url": "https://github.com/rrweb-io/rrweb/issues/1385"
-  },
-  {
    "assignees": [],
    "author": {
     "id": "MDQ6VXNlcjI0MTEzNDM=",
@@ -6923,28 +6990,6 @@
   {
    "assignees": [],
    "author": {
-    "id": "MDQ6VXNlcjI0MTEzNDM=",
-    "is_bot": false,
-    "login": "mydea",
-    "name": "Francesco Gringl-Novy"
-   },
-   "createdAt": "2023-12-19T13:18:12Z",
-   "labels": [
-    {
-     "id": "MDU6TGFiZWwxMjAyOTE5ODgy",
-     "name": "feature request",
-     "description": "Things want to be added",
-     "color": "6f88f7"
-    }
-   ],
-   "number": 1376,
-   "title": "[Feature Request]: Use custom stringified worker",
-   "updatedAt": "2023-12-19T13:18:12Z",
-   "url": "https://github.com/rrweb-io/rrweb/issues/1376"
-  },
-  {
-   "assignees": [],
-   "author": {
     "id": "MDQ6VXNlcjQ1ODQ3MzQw",
     "is_bot": false,
     "login": "dusty-cjh",
@@ -7007,28 +7052,6 @@
    "title": "[Bug]: rrweb-player全屏的时候进度条在不同的电脑上样式不一致，可能展示不全",
    "updatedAt": "2023-12-06T02:30:15Z",
    "url": "https://github.com/rrweb-io/rrweb/issues/1367"
-  },
-  {
-   "assignees": [],
-   "author": {
-    "id": "MDQ6VXNlcjg2MTMyMDM3",
-    "is_bot": false,
-    "login": "shikha2699",
-    "name": "Shikha"
-   },
-   "createdAt": "2023-12-04T07:20:42Z",
-   "labels": [
-    {
-     "id": "MDU6TGFiZWwxMDgxNDcxNTQ2",
-     "name": "bug",
-     "description": "Something isn't working",
-     "color": "d73a4a"
-    }
-   ],
-   "number": 1364,
-   "title": "[Bug]: Duplicate CSS elements",
-   "updatedAt": "2023-12-09T03:21:40Z",
-   "url": "https://github.com/rrweb-io/rrweb/issues/1364"
   },
   {
    "assignees": [],
@@ -7191,28 +7214,6 @@
     "login": "ababik",
     "name": "ababik"
    },
-   "createdAt": "2023-10-24T23:30:30Z",
-   "labels": [
-    {
-     "id": "MDU6TGFiZWwxMjAyOTE5ODgy",
-     "name": "feature request",
-     "description": "Things want to be added",
-     "color": "6f88f7"
-    }
-   ],
-   "number": 1337,
-   "title": "[Feature Request]: Optimize full snapshot serialization performance ",
-   "updatedAt": "2023-12-15T17:02:16Z",
-   "url": "https://github.com/rrweb-io/rrweb/issues/1337"
-  },
-  {
-   "assignees": [],
-   "author": {
-    "id": "MDQ6VXNlcjEwNzg5NDk=",
-    "is_bot": false,
-    "login": "ababik",
-    "name": "ababik"
-   },
    "createdAt": "2023-10-24T18:25:05Z",
    "labels": [
     {
@@ -7226,21 +7227,6 @@
    "title": "[Feature Request]: Enable control of compression level",
    "updatedAt": "2023-10-24T18:25:05Z",
    "url": "https://github.com/rrweb-io/rrweb/issues/1335"
-  },
-  {
-   "assignees": [],
-   "author": {
-    "id": "MDQ6VXNlcjY0ODgxMzY3",
-    "is_bot": false,
-    "login": "YanJie-001",
-    "name": "Jammy Yan"
-   },
-   "createdAt": "2023-10-13T02:29:58Z",
-   "labels": [],
-   "number": 1325,
-   "title": "rrweb-player在npm的默认版本是1.0.0-alpha.4，最新的难道不是2.0.0-alpha.11吗？",
-   "updatedAt": "2023-10-13T02:29:58Z",
-   "url": "https://github.com/rrweb-io/rrweb/issues/1325"
   },
   {
    "assignees": [],
@@ -7263,28 +7249,6 @@
    "title": "[replayer] Timeout in the loop, please check the resolve tree data:",
    "updatedAt": "2024-12-11T18:07:12Z",
    "url": "https://github.com/rrweb-io/rrweb/issues/1323"
-  },
-  {
-   "assignees": [],
-   "author": {
-    "id": "MDQ6VXNlcjk1OTMwMA==",
-    "is_bot": false,
-    "login": "dokgu",
-    "name": "Patrick Gregorio"
-   },
-   "createdAt": "2023-10-02T23:41:28Z",
-   "labels": [
-    {
-     "id": "MDU6TGFiZWwxMDgxNDcxNTQ2",
-     "name": "bug",
-     "description": "Something isn't working",
-     "color": "d73a4a"
-    }
-   ],
-   "number": 1319,
-   "title": "[Bug]: Unable to use rrweb on a NextJS app with Typescript",
-   "updatedAt": "2024-01-31T03:31:47Z",
-   "url": "https://github.com/rrweb-io/rrweb/issues/1319"
   },
   {
    "assignees": [],
@@ -7351,28 +7315,6 @@
    "title": "[Bug]: canvas回放报错，Failed to execute 'drawImage' on 'CanvasRenderingContext2D'",
    "updatedAt": "2024-07-30T10:34:47Z",
    "url": "https://github.com/rrweb-io/rrweb/issues/1312"
-  },
-  {
-   "assignees": [],
-   "author": {
-    "id": "MDQ6VXNlcjMzNDk0MzY=",
-    "is_bot": false,
-    "login": "KentoMoriwaki",
-    "name": "Kento Moriwaki"
-   },
-   "createdAt": "2023-09-23T14:19:49Z",
-   "labels": [
-    {
-     "id": "MDU6TGFiZWwxMjAyOTE5ODgy",
-     "name": "feature request",
-     "description": "Things want to be added",
-     "color": "6f88f7"
-    }
-   ],
-   "number": 1308,
-   "title": "[Feature Request]: Enable preserveSource option of rollup-plugin-web-worker-loader",
-   "updatedAt": "2023-09-23T14:19:49Z",
-   "url": "https://github.com/rrweb-io/rrweb/issues/1308"
   },
   {
    "assignees": [],
@@ -7809,28 +7751,6 @@
    "title": "[Bug]: Recording dropping styles inserted by Emotion styled components",
    "updatedAt": "2025-01-08T12:53:27Z",
    "url": "https://github.com/rrweb-io/rrweb/issues/1230"
-  },
-  {
-   "assignees": [],
-   "author": {
-    "id": "MDQ6VXNlcjQ4MDU4NTUw",
-    "is_bot": false,
-    "login": "2513483494",
-    "name": "jiqixing"
-   },
-   "createdAt": "2023-05-19T06:44:58Z",
-   "labels": [
-    {
-     "id": "MDU6TGFiZWwxMDgxNDcxNTQ2",
-     "name": "bug",
-     "description": "Something isn't working",
-     "color": "d73a4a"
-    }
-   ],
-   "number": 1228,
-   "title": "[Bug]: 引入rrweb cdn文件，录屏iframe报错",
-   "updatedAt": "2023-05-21T13:33:57Z",
-   "url": "https://github.com/rrweb-io/rrweb/issues/1228"
   },
   {
    "assignees": [],
@@ -8531,21 +8451,6 @@
   {
    "assignees": [],
    "author": {
-    "id": "MDQ6VXNlcjQ0OTYwODIz",
-    "is_bot": false,
-    "login": "Ylushen",
-    "name": "Lushen Yu"
-   },
-   "createdAt": "2022-10-27T10:01:24Z",
-   "labels": [],
-   "number": 1036,
-   "title": "[Bug]: 源码中给尝试mutationRecord实例赋值导致js出现错误，不知道是否在计划内的表现",
-   "updatedAt": "2023-01-19T19:45:47Z",
-   "url": "https://github.com/rrweb-io/rrweb/issues/1036"
-  },
-  {
-   "assignees": [],
-   "author": {
     "id": "MDQ6VXNlcjMwNjgzNTQz",
     "is_bot": false,
     "login": "webInRoad",
@@ -9040,21 +8945,6 @@
   {
    "assignees": [],
    "author": {
-    "id": "MDQ6VXNlcjY0OTk5Mg==",
-    "is_bot": false,
-    "login": "wbobeirne",
-    "name": "Will O'Beirne"
-   },
-   "createdAt": "2022-04-07T19:01:18Z",
-   "labels": [],
-   "number": 873,
-   "title": "Set `playbackRate` of `<video>` elements based on replayer speed",
-   "updatedAt": "2022-04-08T01:13:22Z",
-   "url": "https://github.com/rrweb-io/rrweb/issues/873"
-  },
-  {
-   "assignees": [],
-   "author": {
     "id": "MDQ6VXNlcjQxMDY=",
     "is_bot": false,
     "login": "Juice10",
@@ -9171,21 +9061,6 @@
    "title": "How do I use percentage to record scroll length",
    "updatedAt": "2022-06-26T17:07:43Z",
    "url": "https://github.com/rrweb-io/rrweb/issues/767"
-  },
-  {
-   "assignees": [],
-   "author": {
-    "id": "MDQ6VXNlcjY0OTAxNTE4",
-    "is_bot": false,
-    "login": "SalahaldinBilal",
-    "name": ""
-   },
-   "createdAt": "2021-12-09T19:20:54Z",
-   "labels": [],
-   "number": 766,
-   "title": "blockSelector is not used while recording",
-   "updatedAt": "2022-02-25T22:58:22Z",
-   "url": "https://github.com/rrweb-io/rrweb/issues/766"
   },
   {
    "assignees": [],
@@ -9504,21 +9379,6 @@
   {
    "assignees": [],
    "author": {
-    "id": "MDQ6VXNlcjc1ODUwMTYx",
-    "is_bot": false,
-    "login": "arnavchaurasia",
-    "name": ""
-   },
-   "createdAt": "2021-06-11T10:12:52Z",
-   "labels": [],
-   "number": 581,
-   "title": "How we can block multiple class ",
-   "updatedAt": "2021-06-24T07:08:21Z",
-   "url": "https://github.com/rrweb-io/rrweb/issues/581"
-  },
-  {
-   "assignees": [],
-   "author": {
     "id": "MDQ6VXNlcjQxOTIxOTE2",
     "is_bot": false,
     "login": "sibi-sharanyan",
@@ -9679,21 +9539,6 @@
    "title": "Is there a way to cut sessions after recording ?",
    "updatedAt": "2022-10-05T07:26:27Z",
    "url": "https://github.com/rrweb-io/rrweb/issues/398"
-  },
-  {
-   "assignees": [],
-   "author": {
-    "id": "MDQ6VXNlcjUyNjQyNzk=",
-    "is_bot": false,
-    "login": "reichert621",
-    "name": "Alex Reichert"
-   },
-   "createdAt": "2020-10-13T22:22:19Z",
-   "labels": [],
-   "number": 394,
-   "title": "Guide to properly starting live mode from an existing session already in progress",
-   "updatedAt": "2022-01-21T08:14:11Z",
-   "url": "https://github.com/rrweb-io/rrweb/issues/394"
   },
   {
    "assignees": [],

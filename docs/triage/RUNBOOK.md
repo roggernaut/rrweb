@@ -175,10 +175,13 @@ check the header date.
 
 Shared Done marks persist from one meeting to the next. A row marked Done
 last time that is still open stays hidden. At the start of the meeting,
-turn on **Show done** and unmark anything that needs another look. Start the
-meeting with the **Changed** pill on and no bucket selected: that lists the
-rows that are new or moved since the previous snapshot. Bucket pills combine
-as OR, the narrowing row as AND.
+turn on **Filters → Show done in list** and undo anything that needs another
+look. Start the meeting with **Changed** on and no bucket selected: that lists
+the rows that are new or moved since the previous snapshot. Buckets combine
+as OR, the other filters as AND. **Done** opens the next item, and J and K
+move down and up the list. Every item has its own URL
+(`.../docs/triage/#pr-2075`), so **Copy link** gives a link to paste in the
+notes or the chat.
 
 ### 8. After the meeting: post the messages
 

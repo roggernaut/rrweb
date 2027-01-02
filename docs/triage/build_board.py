@@ -79,7 +79,7 @@ def pr(
 
 
 # --- Merge now: approved upstream, only the merge button is left --------
-pr(1744, "merge-now", reason="Fixes six broken relative links in docs/recipes (console, dive-into-event, plugin, plus zh_CN copies) to the plugins and types packages. Justin approved on 2025-10-14. The new targets exist on main.", next_step="kevinvandijk: merge (assigned during the 2026-12-04 triage session).")
+pr(1744, "close", reason="Fixed six broken relative links in docs/recipes. Justin approved on 2025-10-14, but GitHub now shows no changed files against main: the same link fixes are already there.", next_step="kevinvandijk: close with thanks; the links are fixed on main.", message="Thanks for this, and sorry it sat. The same link fixes are on `main` now, so this branch has no changes left to merge. Closing.")
 
 # --- Adopt: small, correct, tested; one review and it can merge ----------
 pr(1988, "adopt", reason="Three-line fix in the mutation buffer's walk-up loop so a shadow child whose host is queued later in addedSet jumps through the ShadowRoot to the host instead of being dropped, plus a five-scenario test file; ported from PostHog at Eoghan's request on top of the merged 1652. Eoghan requested changes on 2026-10-29 (trim comment, shorten changeset, add @rrweb/record patch); the author addressed all four the same day and merged main on 2026-11-06. Eoghan owes the re-review.", next_step="Eoghan: re-review and merge.", tags=("posthog-backed",), downstream="Ported from PostHog/posthog-js 5244, where Eoghan asked the author to upstream the jump and the tests on top of 1652.")
@@ -90,9 +90,7 @@ pr(1938, "adopt", reason="One-condition fix in rebuild.ts: the srcset backup bra
 pr(1810, "adopt", reason="Justin's one-line CI change sets fail-on-error: false on the eslint-annotate step of the privileged workflow so lint findings stop painting the relay job red while the ESLint Report Analysis check still fails on real errors. Main does not have the setting yet; the file moved since so it needs a trivial rebase.", next_step="Justin: rebase the one-liner and merge.")
 pr(1802, "adopt", reason="Moves querySelector and querySelectorAll from testableAccessors to testableMethods in @rrweb/utils, because they are methods and the accessor check always failed, so rrweb created a throwaway iframe for them on every call. main still has them under testableAccessors; 1633 (merged 2026-10-26) did not touch this list. Nine lines with a changeset.", next_step="Eoghan: review and merge.", tags=("posthog-backed",), downstream="Already in PostHog's vendored rrweb.")
 pr(1796, "adopt", reason="Replayer hover simulation used classList, which deduplicates class tokens and breaks attribute selectors like [class*=\"center aligned\"]; the fix sets the class attribute text directly. Small replay-only change with a fixture and a puppeteer test, Copilot nits addressed the same day, MERGEABLE. Missing a changeset.", next_step="Eoghan: review, add an @rrweb/replay patch changeset, merge.")
-pr(1792, "adopt", reason="Justin's three-line turbo.json change swaps the stale prepublish outputs (lib, es, typings) for the ones packages actually emit (build, umd, dist). main still lists the old paths and rrweb publishes umd and dist.", next_step="Eoghan: review and merge.")
-pr(1789, "adopt", reason="Justin's two-line build change switching tsconfig.base.json moduleResolution from Node to bundler so TypeScript resolves package exports the way Vite and Rollup do. Zero bundle size change; only risk is type-check fallout, which CI will show after a rebase.", next_step="Justin: rebase, confirm check-types passes in CI, merge.")
-pr(1732, "cleanup", reason="Justin's docs-only PR adding Sentry, StatCounter and Recordonce sponsor logos to the README and the 22 package READMEs. No code, empty changeset. Eoghan commented on 2026-12-04 that Statcounter was never a gold sponsor to his knowledge and that the list, written in 2025, needs a review.", next_step="Justin: check the sponsor list and tiers against Eoghan's 2026-12-04 comment, update and merge.")
+pr(1732, "cleanup", reason="Justin's docs-only PR adding Sentry, StatCounter and Recordonce sponsor logos to the README and the 22 package READMEs. No code, empty changeset. Eoghan commented on 2026-12-04 that Statcounter was never a gold sponsor to his knowledge and that the list, written in 2025, needs a review. 2108 rewrites the same README.", next_step="Justin: check the sponsor list and tiers against Eoghan's 2026-12-04 comment, update, and land it after 2108.")
 pr(1691, "cleanup", reason="rrdom diffProps skips setAttribute when the attribute already has that value, because Chrome drops insertRule rules when type=text/css is re-set on a style element. Comes with a rrdom unit test, a replayer test and a changeset. Eoghan reviewed on 2026-12-06: the idea is good, but the skip has to be narrowed to the style element's type attribute, because setting the same value is not always a no-op (re-setting a canvas width wipes the canvas). He opened pendo-io/rrweb#117 against this branch with that change and requested changes on 2026-12-07 pointing at it.", next_step="Author: merge pendo-io/rrweb#117 into the branch; Eoghan then merges this.", tags=("posthog-backed",), downstream="Already in PostHog's fork. Grafana independently re-implemented the same skip-unchanged setAttribute in rrdom (grafana/rrweb 31).", message="Eoghan's 2026-12-06 review: this is good, it just needs narrowing to the style element's type attribute, since re-setting some attributes is not a no-op (a canvas width wipes the canvas). He opened https://github.com/pendo-io/rrweb/pull/117 against your branch with that change. If you merge it, this can land.")
 pr(1686, "adopt", reason="One-line optional chaining: stringifyRule read rule.styleSheet.href on an @import whose styleSheet was null, which threw, was caught upstream and nulled the whole _cssText. main still has the bare access. Has a changeset.", next_step="Eoghan: review and merge.", tags=("posthog-nudge",), downstream="On PostHog's own open-PR nudge list.")
 pr(1463, "adopt", reason="Three-line change so wrapped functions from patch() return the original's toString, which stops Stencil from thinking attachShadow was polyfilled and breaking recording. Includes a changeset. On main patch() has moved to packages/utils/src/index.ts and does not set toString, so the fix still applies but needs porting to the new file.", next_step="Eoghan: port the toString override to patch() in packages/utils and merge.", downstream="On PostHog planned batch-2 list; never executed.")
@@ -101,7 +99,7 @@ pr(1290, "adopt", reason="Adds a launchOptions field to the rrvideo config file 
 
 # --- Review individually ------------------------------------------------
 pr(1984, "review", reason="rrvideo renders .mp4 frame by frame on a virtual clock through ffmpeg, with idle stretches rendered once after Eoghan's 2026-10-26 concern, and fixes the rrwebPlayer constructor bug that produced blank videos. Nine files, test, changeset, CI installs ffmpeg, MERGEABLE, checks green. Overlaps Justin's draft 1951.", next_step="Eoghan: re-review after the 2026-10-27 idle-frame commit and merge, unless the team picks 1951 instead.", related=(1951,))
-pr(1982, "review", reason="Adds an opt-in cursor: { mode: 'state' } replayer option that draws the element's actual cursor (hand, I-beam, resize) from computed style, a built-in SVG pack, a CursorChange event, and fixes touch sessions hiding the cursor; includes tests, guide docs and a changeset. Eoghan requested changes on 2026-10-29 (plain SVGs instead of base64, changeset packages, extra setTimeout); the author answered all three with commits on 2026-11-04. Eoghan owes the re-review.", next_step="Eoghan: re-review the 2026-11-04 revision.", related=(1983,))
+pr(1982, "review", reason="Adds an opt-in cursor: { mode: 'state' } replayer option that draws the element's actual cursor (hand, I-beam, resize) from computed style, a built-in SVG pack, a CursorChange event, and fixes touch sessions hiding the cursor; includes tests, guide docs and a changeset. Eoghan requested changes on 2026-10-29 (plain SVGs instead of base64, changeset packages, extra setTimeout); the author answered all three with commits on 2026-11-04. Eoghan owes the re-review. Updated again on 2027-01-01 and mergeable.", next_step="Eoghan: re-review.", related=(1983, 2050))
 pr(1978, "review", reason="Records and replays closed shadow roots by keeping the root from the attachShadow hook in a WeakMap, and adds record.registerShadowRoot for roots created earlier. Eoghan closed his own 1739 on 2026-10-25 in favor of this, contributed integration tests on 2026-10-26, and the author rebased over the 1971 teardown changes on 2026-10-28 and asked what else is needed. 20 files, MERGEABLE, checks green.", next_step="Eoghan: review the observer and shadow-dom-manager changes and the registerShadowRoot API, then merge.", tags=("impacts-privacy", "commercial"), downstream="Amplitude opened a closed-shadow mutation port (amplitude/rrweb 102, unmerged). Highlight has a Salesforce LWC / closed-shadow PR (highlight/rrweb 118).")
 pr(1972, "cleanup", reason="Omits checked state for checkbox and radio inputs when input masking is on, in snapshots, mutations and input events, with tests. Eoghan requested changes on 2026-10-25 (also hide click and key targets on the input and its label) and on 2026-10-27 flagged the .svelte-kit files; drakonen pushed fixes that afternoon. Eoghan left one more note on mutation.ts on 2026-12-04. The branch now conflicts with main, two checks fail, the diff still deletes the committed packages/rrweb-player/.svelte-kit files, and there is no changeset.", next_step="drakonen: rebase onto main, move the .svelte-kit deletions to their own PR and add a changeset; then Eoghan re-reviews.", tags=("strengthens-privacy",), related=(1164,), message="To get this over the line: rebase onto main (it conflicts since 2.4.0), move the packages/rrweb-player/.svelte-kit deletions into their own PR, and add a changeset. Eoghan's 2026-10-25 request to also hide click and key targets on the input and its label, and his 2026-12-04 note on mutation.ts, are the open review points.")
 pr(1966, "review", reason="Re-requests cross-origin iframe snapshots after the parent's full snapshot so the iframe does not go blank (#1720); four regression tests, changeset, mergeable. Eoghan left three questions on 2026-10-25 at 17:29; the author pushed a rework at 17:40 moving the request into IframeManager.addIframe but did not reply in the thread. Same approach as 1465, which has changes requested and no tests, so this is the better one.", next_step="Eoghan: re-review the 2026-10-25 rework; author replies to the double-snapshot question.", related=(1720, 1465))
@@ -112,7 +110,7 @@ pr(1897, "review", reason="Adds an opt-in hackCssPseudoClasses option to rebuild
 pr(1875, "review", reason="Justin's docs change points CDN ESM examples at .min.js assets. Eoghan requested changes on 2026-06-12 (packages/record/README.md did not exist; remove the pinned-version note after the CDN backfill). Justin replied 'fixed' on 2026-06-18 and the README now exists on main, so the re-review is owed. The text assumes the .min.js backfill for older versions is done.", next_step="Eoghan: re-review and confirm the CDN backfill is complete before merging.")
 pr(1830, "review", reason="Eoghan's fix so a <canvas> recorded without recordCanvas still carries its width and height at replay, otherwise it can collapse and break layout (lazysizes case). Comes with an rrweb-snapshot integration test, an image snapshot and a changeset. Main's rebuild.ts has no such dimension handling, so nothing merged covers it.", next_step="Justin: review and merge.")
 pr(1748, "review", reason="Rewrites eight relative links in the root README to absolute github.com URLs so they work on npm. Justin replied on 2025-11-19 that every package README has the same problem and suggested fixing the npm repository link instead; the author asked on 2025-12-02 whether to do that here or in a new PR and has had no answer.", next_step="Justin: answer the author; either merge this root README fix or ask for the package.json repository link change instead.")
-pr(1745, "review", reason="Adds hidden inputs to the maskAllInputs defaults so their values are masked (issue 1609, open, labelled bug and privacy), with a form fixture and updated snapshots. It is a byte-for-byte re-submission of 1610 to get fresh CI, so 1745 is the one to take. Eoghan commented on 2026-10-27 that hidden inputs should probably be masked even without maskAllInputs, like password fields; that scope call is still open and there is no changeset.", next_step="Eoghan: decide whether hidden inputs are masked always or only under maskAllInputs, then have the author add a changeset and merge.", tags=("strengthens-privacy",), related=(1609, 1610))
+pr(1745, "close", reason="Adds hidden inputs to the maskAllInputs defaults so their values are masked (issue 1609, open, labelled bug and privacy), with a form fixture and updated snapshots. It is a byte-for-byte re-submission of 1610 to get fresh CI, so 1745 is the one to take. Eoghan commented on 2026-10-27 that hidden inputs should probably be masked even without maskAllInputs, like password fields; that scope call is still open and there is no changeset. 2097 now covers hidden and file inputs with tests and a changeset, and credits this PR.", next_step="drakonen: close in favour of 2097.", tags=("strengthens-privacy",), related=(2097, 1609))
 pr(1740, "review", reason="Eoghan's fix for #1702: CDATA sections now record their textContent and rebuild as text nodes, because createCDATASection throws in HTML documents. Includes an SVG fixture test and is mergeable. main still records CDATA as empty and calls createCDATASection. The changeset has empty frontmatter and needs an rrweb-snapshot patch entry.", next_step="Justin: review and merge; Eoghan fills in the changeset.")
 pr(1735, "review", reason="Strips empty declarations like 'border-top-style: ;' from rule.cssText so replay no longer throws CssSyntaxError Unclosed string (issue 1734). Has a changeset and a unit test. Eoghan assigned himself on 2026-11-06 and wrote on the issue (2025-09-15) that his 1322 proposal would fix the same thing. The changeset names @rrweb/record although the change is in rrweb-snapshot.", next_step="Eoghan: decide between this regex and the 1322 approach; if this one, have the author point the changeset at rrweb-snapshot.", related=(1322, 1734))
 pr(1733, "review", reason="Fixes absolutifyURLs resolving relative url() paths against a hash-router base URL by stripping the fragment before splitting, and runs the existing tests against both a stylesheet href and an inline-style hash href. Eoghan requested changes on 2025-09-17 (new URL is slow and can throw) and suggested split('#')[0]; the author pushed exactly that the same day with a changeset, and the re-review never happened. kevinvandijk was assigned on 2026-12-04. The branch now conflicts with main, and 2026 edits the same function.", next_step="kevinvandijk: land 2026 first, then re-review the 2025-09-17 revision and either rebase it or fold the fragment strip into a follow-up.", related=(2026,))
@@ -140,15 +138,13 @@ pr(1909, "discuss", reason="Justin's draft adds manual session uploads from the 
 pr(1900, "discuss", reason="Adds two new plugin packages (popup-record and popup-replay) that record window.alert, confirm and prompt calls and the user's response, with tests, README, recipe and changeset. The author pinged Justin on 2026-09-16 with no reply. Adding plugins to the monorepo and the shape of the events are plugin-direction questions for the team.", next_step="Team meeting: decide whether new interaction plugins live in the monorepo; Justin answers the author either way.")
 pr(1892, "review", reason="Justin moves plugins off a hard rrweb peer dependency: adds a host-neutral ReplayPlugin type to @rrweb/types, declares real runtime deps in each plugin's package.json, documents compatible hosts and adds a packed-package smoke test. The body lays out the options and picks no host peer. Copilot noted the smoke test still installs the monolithic host. No maintainer review. Justin documented the options and picked no host peer; no second maintainer has weighed in, so this is one maintainer's yes or no rather than a meeting.", next_step="Eoghan: agree or object to the no-host-peer contract Justin chose; if agreed, review the smoke test's dependency list and merge.")
 pr(1874, "discuss", reason="Justin's draft experiment migrates formatting, linting and Vitest to Vite+ across 47 files, replacing Prettier and the legacy ESLint config and bumping the yarn packageManager. Eoghan asked on 2026-06-23 whether this is the alternative to Biome and Justin confirmed. It is a tooling direction choice for the team, not something a reviewer can decide.", next_step="Team meeting: choose between Vite+ and Biome for formatting and lint; Justin then finishes or closes the experiment.", tags=("maintainer-close",))
-pr(1848, "discuss", reason="Justin's draft against the next prerelease branch adds captureAssets end to end and switches browser-client to stylesheet asset capture by default. It is a second implementation of the asset work in 1475 (different asset-manager code, 52 files). MERGEABLE but untouched since 2026-06-01 and Copilot flagged a lookbehind regex and a timeout sentinel bug.", next_step="Team meeting: choose between 1848 and 1475 as the asset implementation and whether next is still the release channel for it.", tags=("commercial",), related=(1475,))
 pr(1843, "discuss", reason="Justin's codex-generated migration from Yarn to pnpm across 46 files, plus CI browser install changes. Eoghan asked 'Is this a 2.0 PR?' on 2026-05-31 with no answer, and Justin's own review notes flag a webgl test that tests the wrong thing. main is still on yarn 1 and the branch conflicts. A package manager switch is a team decision.", next_step="Team meeting: decide whether to move to pnpm and when; Justin then regenerates the PR on current main.")
-pr(1828, "discuss", reason="Justin's docs-only draft plan for a downstream next prerelease channel (Changesets prerelease tag, retiring alpha on master, separate Chrome Web Store listing). The body lists four open decisions plus the package name, so it needs the team.", next_step="Team meeting: answer the decisions listed in the PR body, then Justin marks it ready.", tags=("commercial",))
 pr(1800, "discuss", reason="Adds an allowedIframeOrigins option so cross-origin iframe events are only accepted from and posted to listed origins instead of '*'. Copilot flagged a fail-open on empty allowlists and postMessage DOMExceptions when the parent origin is not listed; the author pushed once on 2026-03-16. Eoghan opened 1991 as an alternative with per-relationship collectFromOrigins and emitToOrigin and asked on 2026-11-06 for that to be reviewed instead.", next_step="Team meeting: pick between 1800's single allowlist and 1991's origin-scoped options, then close the other.", tags=("strengthens-privacy", "security"), related=(1991,))
 pr(1730, "discuss", reason="Eoghan adds an rrdom-to-HTML serializer (document.ts, escape.ts) so a FullSnapshot plus mutations can be rendered statically without puppeteer, and wires it into packages/rrweb-cutter. The PR is based on the trim branch, not main, and the cutter package does not exist on main. No changeset, no review.", next_step="Eoghan: decide whether the trim/cutter branch lands in 2.x; if the rrdom toHTML method is wanted on its own, retarget it at main with a changeset.", tags=("commercial",), related=(1149,))
 pr(1679, "discuss", reason="Adds a config option so cross-origin child frames postMessage to a specific parent origin instead of '*'. Justin approved on 2026-10-23 after rebasing it; Eoghan requested changes on 2026-10-28 only to flag 1991, his alternative that scopes both the send and receive side (collectFromOrigins / emitToOrigin), and to make the changeset a patch. Two competing designs for the same security hole.", next_step="Team meeting: pick 1679 (single parent-origin option) or 1991 (origin-scoped both ways); Eoghan drives.", tags=("strengthens-privacy", "security"), related=(1991,), message="Thanks for this. It is approved on the send side, and Eoghan opened #1991 to cover the receive side with the same shape (it carries your commits). We will decide between the two as one cross-origin trust model and come back here.")
 pr(1642, "discuss", reason="Adds a blockElementFn callback so consumers can whitelist or block elements by arbitrary logic, with a changeset and tests. Labeled privacy. Eoghan asked on 2026-11-06 for a concrete use case and production evidence because the callback cannot be optimized like a selector. Branch is CONFLICTING.", next_step="Author: answer Eoghan's 2026-11-06 use-case question; team folds the callback idea into the privacy policy API.", tags=("privacy-overlap",))
 pr(1480, "discuss", reason="Eoghan's draft replaces regex rewriting of :hover selectors in rebuilt CSS with programmatic mutation of the stylesheet after insertion, removing the postcss dependency on the replay side. It is an alternative to the postcss route and, per Eoghan's 2026-10-23 comment, a candidate fix for #1675 (regex too large) that 1681 patches narrowly. The checklist (eslint, virtual DOM path, caching, perf) is still open.", next_step="Team meeting: choose between the CSSOM approach here and 1681's selector filtering for #1675, then either finish this draft or close it.", related=(1681, 1675))
-pr(1475, "discuss", reason="The assets and stylesheet-assets feature (new Asset event, captureAssets config, async stylesheet processing, replay asset manager), 106 files, labeled 2.1. Last review activity Eoghan 2025-02-20 and commits to 2026-06-18; CONFLICTING since. A parallel asset implementation sits in 1848 on the next branch, so the team has to pick one line and schedule it.", next_step="Team meeting: decide whether 1475 or 1848 is the asset line for 2.x, then Eoghan rebases that one.", tags=("commercial", "impacts-privacy"), related=(1848,))
+pr(1475, "discuss", reason="The assets and stylesheet-assets feature (new Asset event, captureAssets config, async stylesheet processing, replay asset manager), 106 files, labeled 2.1. Last review activity Eoghan 2025-02-20 and commits to 2026-06-18; CONFLICTING since. The parallel implementation on the next branch (1848) was closed on 2026-12-25, which leaves this as the only asset line.", next_step="Team meeting: decide whether assets ship in 2.x; if so Eoghan rebases this, if not close it.", tags=("commercial", "impacts-privacy"))
 pr(1257, "discuss", reason="Sentry's billyvg adds a maskAttributeFn callback to rrweb-snapshot and the mutation observer so attributes such as placeholder can be masked. It is a new masking knob that overlaps the privacy policy API, and 1912 covers the placeholder case with a narrower change. Eoghan asked on 2026-11-06 whether it fixes #1581 (open, labelled privacy).", next_step="Team meeting: fold attribute masking into the privacy-at-capture design together with 1912 and #1581, then tell billyvg whether the callback shape survives.", tags=("privacy-overlap", "strengthens-privacy"), related=(1581, 1912))
 pr(1164, "discuss", reason="Extends maskAllInputs to mask option text and the value attribute of option, radio and checkbox inputs. Yun requested changes on 2023-03-05 and said on 2023-03-19 he would merge once a radio leak in input mutations was fixed; the author fixed it on 2023-03-20 and rebased on 2023-07-07, then nothing until Eoghan added the privacy label and requested a review from drakonen on 2026-11-06. It changes the masking contract and overlaps the privacy policy work and drakonen's 1972, which omits checked state for masked checkbox and radio inputs.", next_step="Eoghan: fold this into the privacy-at-capture design together with 1972, and decide whether the author should rebase the 2023 branch.", tags=("privacy-overlap", "strengthens-privacy"), related=(1972, 1989, 1912))
 pr(1149, "discuss", reason="Yun's draft adding a new @rrweb/cutter package (session cutting, branch pruning) and a SyncReplayer inside rrweb, about 8.8k lines across 48 files. Last merge from upstream 2025-09-16, still draft with open TODOs for tests, docs and interface tweaks. Whether a new package and a second replayer belong in the 2.x monorepo is a team decision, and the diff carries stray .svelte-kit generated files and yarn.lock changes.", next_step="Team meeting: decide whether @rrweb/cutter and SyncReplayer ship in 2.x; if yes Yun splits SyncReplayer into its own PR first.", tags=("commercial",))
@@ -159,11 +155,10 @@ pr(661, "discuss", reason="Eoghan's 2021 PR renames packages/rrweb-player to rrw
 pr(294, "discuss", reason="Eoghan's 2020 PR makes rrweb record window.top when loaded inside a same-origin iframe. The design question (default to the top window, or let the caller pick a window as 1023 proposes) was raised in 2022 and Eoghan said in 2023 both would be good; nobody decided. Branch is CONFLICTING and a user asked for a decision on 2026-06-10.", next_step="Team meeting: pick between 294 (default to top) and 1023 (caller-supplied window), then Eoghan rebases the winner.", tags=("impacts-privacy",), related=(1023,))
 
 # --- Request clean-up: the author owes something before review ----------
-pr(1983, "cleanup", reason="Adds opt-in smoothCursor (per-frame spline interpolation) and smoothScroll (frame interpolation and re-applied scroll positions) to the replayer, 677 lines with unit and puppeteer tests. Eoghan requested changes on 2026-11-05: smooth.ts is too tightly coupled to play(), it should hook replayer events, and scroll tracking alone would make a better first PR. The author has not answered yet. A CI workflow commit is mixed in.", next_step="Author: split out scroll tracking as a first PR, move the hooks onto replayer events, and drop the unrelated workflow commit.", message="Thanks for the instant-scroll fix. Eoghan's suggestion on 2026-11-05 is the open point: translate the mouse-trail canvas with the document as a layer before drawing, which may let this PR shed some of its own scroll handling. A reply on whether that works for you is enough to pick the review back up.")
-pr(1975, "cleanup", reason="Justin's follow-up to 1971 scopes recorder teardown per document and per recording: iframe unload cleanup, idempotent stop handlers, Safari constructor leases, cancellation of deferred iframe loads, canvas loop cancellation and shadow root rebinding. It was stacked on the fix/recorder-memory-leaks branch, which merged as 1971 on 2026-10-24, and is now CONFLICTING; Eoghan noted on 2026-10-24 that two of its commits already landed in 1971. A user measured on 2026-10-29 that 2.2.0 still grows about 300 ms per iframe navigation and this branch keeps it flat.", next_step="Justin: retarget to main and rebase out the two fixes that landed in 1971, then hand to Eoghan for review.", tags=("commercial",), message="#1971 merged on 2026-10-24 with two of these fixes. A rebase onto main and a changeset would make the rest reviewable; the onceIframeLoaded listener growth reported on 2026-10-29 looks like the first thing to keep.")
-pr(1954, "cleanup", reason="Public external timeline-marker API for rrweb-player. It now targets 2041's branch, so it sits on top of the player series and Svelte 5 (2058) and cannot land before them; +8619/-477 across 51 files. Eoghan requested changes on 2026-11-24 (ship it in a canary build first) and again on 2026-12-14, asking why timeline-index.ts guards against the same replay event appearing twice when he is de-duplicating events on the way in. 2073 stacks marker editing on this branch.", next_step="Justin: answer Eoghan's 2026-12-14 question on timeline-index.ts and publish the canary build; the merge itself waits on the player series decision.", tags=("commercial",), related=(2041, 2073, 2058), message="Two open points from Eoghan: his 2026-12-14 question on timeline-index.ts (is there a use case for the same replay event appearing twice, now that events are de-duplicated on the way in?), and his 2026-11-24 request to put this out in a canary build first.")
-pr(1907, "merge-now", reason="Eoghan's refactor of the replay mutation DOMException catch from 620: extends the protection to rrdom errors and to appendChild. Three files with a changeset and no tests by design. Rebased, drakonen approved on 2026-12-08 after Eoghan answered his question about behaviour, checks pass and the branch is MERGEABLE.", next_step="Eoghan: merge.")
-pr(1905, "cleanup", reason="Skips setting srcdoc when rebuilding an iframe so the browser's own load does not race rrweb's reconstruction (issue 1736). Eoghan requested changes on 2026-09-08 after the author's last push: when a sandboxed iframe has no contentDocument, srcdoc is the only content we have and dropping it loses the frame. No reply. Also carries two duplicate changesets.", next_step="Author: keep srcdoc when the iframe has no recorded child document, drop the duplicate changeset, and reply to Eoghan.", related=(1736,), message="Thanks for picking this up. Eoghan's note above is the blocker: a sandboxed iframe without `allow-same-origin` has no `contentDocument`, so `srcdoc` is the only copy we have. Could you only drop `srcdoc` when `sandbox` is absent or includes `allow-same-origin`? Blanking it at record time, as Eoghan suggests, would also save storing the document twice.")
+pr(1983, "review", reason="roggernaut's opt-in smoothCursor for the replayer (per-frame interpolation of the recorded cursor path). Eoghan requested changes on 2026-11-05: smooth.ts was too tightly coupled to play(), it should hook replayer events, and scroll should be its own PR. The smoothing now lives in a class that subscribes to replayer events, and smoothScroll moved to 2123 on 2027-01-01. +1203/-25 in 8 files, mergeable. Eoghan owes the re-review; the author's 2026-11-06 question about live mode is open.", next_step="Eoghan: answer the live-mode question from 2026-11-06 and re-review.", related=(2123, 1982))
+pr(1975, "review", reason="Justin's follow-up to 1971 scopes recorder teardown per document and per recording: iframe unload cleanup, idempotent stop handlers, Safari constructor leases, cancellation of deferred iframe loads, canvas loop cancellation and shadow root rebinding. Rebased onto main and no longer conflicting; +1595/-174 in 14 files. A user measured on 2026-10-29 that 2.2.0 still grows with every iframe navigation and this branch keeps it flat. Assigned to Eoghan, no review on the new revision.", next_step="Eoghan: review the rebased branch.", tags=("commercial",))
+pr(1954, "cleanup", reason="Public external timeline-marker API for rrweb-player. It now targets 2041's branch, so it sits on top of the player series and Svelte 5 (2058) and cannot land before them; the diff GitHub shows includes the whole stack. Eoghan requested changes on 2026-11-24 (ship it in a canary build first) and again on 2026-12-14, asking why timeline-index.ts guards against the same replay event appearing twice when he is de-duplicating events on the way in. 2073 stacks marker editing on this branch.", next_step="Justin: answer Eoghan's 2026-12-14 question on timeline-index.ts and publish the canary build; the merge itself waits on the player series decision.", tags=("commercial",), related=(2041, 2073, 2058), message="Two open points from Eoghan: his 2026-12-14 question on timeline-index.ts (is there a use case for the same replay event appearing twice, now that events are de-duplicated on the way in?), and his 2026-11-24 request to put this out in a canary build first.")
+pr(1905, "cleanup", reason="Skips setting srcdoc when rebuilding an iframe so the browser's own load does not race rrweb's reconstruction (issue 1736). Eoghan requested changes on 2026-09-08 after the author's last push: when a sandboxed iframe has no contentDocument, srcdoc is the only content we have and dropping it loses the frame. No reply. Also carries two duplicate changesets. 2103 (merged 2026-12-23) stopped recording srcdoc when the iframe document is recorded, so this only matters for older recordings.", next_step="Author: keep srcdoc when the iframe has no recorded child document, drop the duplicate changeset, and reply to Eoghan.", related=(1736,), message="Thanks for picking this up. Eoghan's note above is the blocker: a sandboxed iframe without `allow-same-origin` has no `contentDocument`, so `srcdoc` is the only copy we have. Could you only drop `srcdoc` when `sandbox` is absent or includes `allow-same-origin`? Blanking it at record time, as Eoghan suggests, would also save storing the document twice.")
 pr(1877, "cleanup", reason="Eoghan's docs-only PR collapses repeated empty dependency-bump entries in eight CHANGELOGs. The 2.2.0 release on 2026-10-24 rewrote those files, so the branch is CONFLICTING, and Eoghan's own body says the clean-up is not important after the fact.", next_step="Eoghan: rebase if still wanted, otherwise close.", tags=("maintainer-close",))
 pr(1856, "cleanup", reason="Adds tracelane and peek to the README user list. Justin applied a suggestion on 2026-09-08 and asked for a logo mark with the name, sized like the others; the author applied the suggestion but has not answered the logo request.", next_step="Author: replace the square logos with wordmarks sized like the others.", message="Hi @harry-harish, Justin asked on 2026-09-08 for a logo mark with the project name on it, sized like the other logos in the list (the square one shows very large). Could you update the images? Then this can go in.")
 pr(1839, "cleanup", reason="Justin's codex refactor splitting rrweb-snapshot utils.ts into shared, snapshot and rebuild modules with a compatibility shim. On 2026-05-20 Justin and Eoghan decided to defer it until the backlog of PRs touching utils.ts is cleared; Eoghan's 2026-06-05 checklist still has nine open PRs on that file. Copilot also flagged that the CSSImportRule type stops being exported.", next_step="Justin: rebase once the utils.ts PRs in Eoghan's 2026-06-05 list are merged or closed, and keep the CSSImportRule export.", related=(1735, 1733, 1686, 1586, 1483, 1475, 1356, 1164, 1097))
@@ -191,24 +186,22 @@ pr(815, "cleanup", reason="Makes setConfig({skipInactive: true}) start fast-forw
 pr(768, "cleanup", reason="Absolutifies url() values inside per-property style mutations (the styleDiff path), which main still emits raw. Eoghan requested changes on 2022-02-22 (call absoluteToStylesheet directly, drop the binary test images) and the author never answered. Assigned to Eoghan; branch is CONFLICTING against the rewritten mutation.ts.", next_step="Author: rebase onto main, apply Eoghan's 2022-02-22 review (absoluteToStylesheet on newValue, remove the PNG fixtures), then Eoghan re-reviews.", message="Eoghan's review still stands and the branch is years behind main. If you want to keep this, please rebase it onto the current transform utilities; otherwise we will close it and you can open a fresh PR.")
 
 # --- Close (superseded, landed, stale) or reject (declined on merit) -----
-pr(1963, "close", reason="Justin's draft from 2026-10-15 unregisters each mutation buffer by identity on stop and stores a checkout timestamp instead of the full snapshot event. 1971 merged on 2026-10-24 and main now keeps mutationBuffers as a Set that each observer deletes itself from, so the core fix landed; the branch conflicts. Only the lastFullSnapshotEvent retention and the heap regression test are not on main.", next_step="Justin: close; re-cut the checkout timestamp change and stop-memory test as a small PR if the retention still shows up.", tags=("maintainer-close",))
 pr(1879, "close", reason="Fixes the rrweb-player dist bundling Svelte SSR stubs (#1872). That issue was closed on 2026-07-16 by 1901 (vite config change), so this is superseded.", next_step="Justin: close as superseded by 1901.")
 pr(1873, "reject", reason="Adds an attributeFilter record option passed straight to MutationObserver.observe to skip style attribute churn. Eoghan said on 2026-09-21 he is leaning wontfix because a filter hides newly added attributes and is hard to document safely, and pointed to 1933 (collapsing throttled style mutations, open) as the fix for the underlying cost. No wontfix label yet and the author has not replied.", next_step="Eoghan: close as wontfix pointing at 1933, or label it so.", tags=("posthog-shipped",), downstream="Shipped posthog-js 4129. At port time: shadow roots were not filtered; empty [] observed no attributes. No later attributeFilter bugfix.", related=(1933,), message="Thanks for the detailed numbers. We're leaning towards not adding attributeFilter as a record option: any filter stops us seeing newly added attributes, and that gap is hard to document safely. Could you try #1933's per-element throttling on your noisiest site and share CPU numbers? If that covers your case we'll close this one.")
 pr(1798, "close", reason="Guards MediaInteraction replay against non AUDIO/VIDEO targets (lottie player pause). Duplicate of Justin's 1462 and covered by 1673, merged 2026-10-26, which wraps play/pause in try/catch so the replay no longer throws. Verified 2026-11-06: main's record handler drops non-media targets and the replayer catches play/pause errors, so this guard would only change a warning into a debug message.", next_step="Justin: close pointing at 1673.", downstream="Mixpanel rrweb 10 cites this PR as the upstream they shipped.", related=(1462,), message="Closing: #1673 merged on 2026-10-26 and makes the replayer safe against play/pause on a non-media target, and #1688 carries the record-side guard. Thanks for the report and the patch.")
-pr(1768, "close", reason="Copilot sub-PR of 1762 that makes the rrvideo replay timeout scale with event duration and playback speed. 1762 merged on 2026-02-06 and main's rrvideo already computes expectedPlaybackTime plus a two-minute buffer, so this is landed. Branch is CONFLICTING and carries 27 files of stale 1762 history.", next_step="Justin: close as already merged via 1762.")
 pr(1726, "close", reason="Adds an emitFromIframe flag so a middle iframe can emit locally while collecting from child iframes. Proof of concept with no tests; pauldambra and Justin (2025-09-05) asked for tests and were unsure about the flag and naming. 1991 replaces the single switch with collectFromOrigins and emitToOrigin, which covers this nested case with origin scoping. Verified 2026-11-06: under 1991 a middle frame that sets collectFromOrigins without emitToOrigin emits locally and collects from its children, which is exactly this flag's case.", next_step="Justin: close pointing the author to 1991 and ask them to confirm it covers the host-without-rrweb case.", related=(1991,))
 pr(1722, "reject", reason="Rewrites the dev-only repl.js injection with a single debounced timer across all frames, a fixed one-second sleep, and adds --disable-web-security to the repl browser. The shared debounce drops injection into child frames, which the script exists to record, and the description is Chinese-only with no motivating bug. No maintainer response since 2025-08.", next_step="Eoghan: close; invite a narrower PR if a specific repl failure can be shown.")
 pr(1709, "close", reason="Renames the guide's install sections to Option 1/2 and tells readers to fall back to the rrweb@1.1.3 CDN build because the 2.x links did not work. Eoghan noted on 2025-06-26 that the guide would be fixed by 1704 (umd folder), which merged 2026-02-13 and restored the CDN paths, so the fallback advice is now wrong.", next_step="Eoghan: close with a note that 1704 fixed the CDN links.")
 pr(1688, "close", reason="Guards MediaInteraction replay against non-media targets and skips blocked media elements. Eoghan said on 2026-10-26 that 1673 covers the replay crash and 1673 merged the same day with try/catch around pause and play in the media manager. He routed the remaining idea (not emitting media events for blocked elements) to the blockClass/blockSelector work. Verified 2026-11-06: main's record handler already drops events whose target is not an HTMLMediaElement, and the replayer wraps play and pause in try/catch, so both halves are covered.", next_step="Eoghan: close with thanks, pointing to merged 1673 and the blocking work for the blocked-media case.", tags=("posthog-backed",), downstream="Already in PostHog's fork. Mixpanel shipped the same MediaInteraction guard (their write-up cites 1798).")
-pr(1681, "reject", reason="Rewrites the postcss-hover-classes plugin to prefilter :hover selectors and use a WeakSet, claiming to fix the regex-too-large error in issue 1675. Eoghan reviewed on 2026-10-25, could not reproduce any improvement on the included test or the 1675 example, said 1480 is the better fix because it avoids postcss and regex entirely, and said he will close; the author acknowledged on 2026-10-26.", next_step="Eoghan: close as announced, pointing to 1480.", related=(1480, 1675), message="As Eoghan noted on 2026-10-25, we could not reproduce an improvement with this change on either test case, and #1480 removes the regex path entirely. Closing unless you can share a reproducible example where this helps.")
+pr(1681, "reject", reason="Rewrites the postcss-hover-classes plugin to prefilter :hover selectors and use a WeakSet, claiming to fix the regex-too-large error in issue 1675. Eoghan reviewed on 2026-10-25, could not reproduce any improvement on the included test or the 1675 example, said 1480 is the better fix because it avoids postcss and regex entirely, and said he will close; the author acknowledged on 2026-10-26. The WeakSet half landed through 2084 on 2026-12-18.", next_step="Eoghan: close as announced, pointing to 1480.", related=(1480, 1675), message="As Eoghan noted on 2026-10-25, we could not reproduce an improvement with this change on either test case, and #1480 removes the regex path entirely. Closing unless you can share a reproducible example where this helps.")
 pr(1653, "close", reason="Eoghan's bridging refactor between 1543 and 1652 that drops isParentRemoved in favour of direct Set lookups. 1652 merged 2026-09-17 and main already does removesSubTreeCache.has(parentNode) directly, so nothing is left.", next_step="Eoghan: close.", tags=("maintainer-close",))
 pr(1616, "reject", reason="Draft utility to merge events within a time window for #1560. Eoghan said on 2025-02-06 that it does not solve #1560 and that he plans a record-time mutation rate limit instead. No author reply since.", next_step="Eoghan: close with a pointer to the rate-limit plan.", related=(1560,))
-pr(1610, "close", reason="Adds hidden: true to the maskAllInputs preset and a hidden key to MaskInputOptions, for issue 1609 (labeled bug and privacy). No maintainer has commented. The change is one line each in snapshot and record plus stale 2024 snapshot files, no changeset, and no test asserting the value is masked. Whether maskAllInputs should cover hidden inputs by default belongs with the privacy policy work.", next_step="Close in favor of 1745, the byte-identical resubmission with fresh CI.", tags=("strengthens-privacy",), related=(1745, 1609))
+pr(1610, "close", reason="Adds hidden: true to the maskAllInputs preset and a hidden key to MaskInputOptions, for issue 1609 (labeled bug and privacy). No maintainer has commented. The change is one line each in snapshot and record plus stale 2024 snapshot files, no changeset, and no test asserting the value is masked. Whether maskAllInputs should cover hidden inputs by default belongs with the privacy policy work.", next_step="Close in favour of 2097, which covers hidden and file inputs with tests.", tags=("strengthens-privacy",), related=(2097, 1609))
 pr(1534, "close", reason="Eoghan's 2024 speculative draft wraps record in packages/record to remember the options and exports a public isBlocked(node) built on them. The diff calls utils.isBlocked without importing utils, so it does not compile as-is, and Eoghan himself questioned whether record.utils should be exposed at all. Whether and how to expose a blocking predicate belongs to the privacy policy API design.", next_step="Eoghan: close the draft and carry the public isBlocked requirement into the privacy-at-capture API discussion.", tags=("privacy-overlap", "maintainer-close"))
 pr(1477, "close", reason="Draft adding a husky pre-commit hook that runs prettier on staged files, plus an unrelated yarn.lock change. Justin asked on 2024-05-16 why not lint-staged and Eoghan said on 2024-05-20 to try that first. Nothing since; main has no husky hook at all.", next_step="Eoghan: close; Justin's 2072 is the replacement.", tags=("maintainer-close",))
 pr(1466, "close", reason="Eoghan's 2024 draft adds one integration test showing absoluteToDoc follows history.replaceState, and exports absoluteToDoc from rrweb-snapshot only so the test can call it. It was prompted by a suspected bug that could not be reproduced, Eoghan said there is no rush, and nothing has moved since 2024-05-02. A public export added for a test of a non-bug is not worth carrying.", next_step="Eoghan: close the draft.", tags=("maintainer-close",))
 pr(1462, "close", reason="Justin's guard in MediaManager.mediaMutation to skip non AUDIO/VIDEO targets ('pause is not a function'). 1673 merged 2026-10-26 wraps play/pause in try/catch in the same manager, so the replay no longer throws for this case. Also duplicated by 1798. Verified 2026-11-06: main guards the record side (instanceof HTMLMediaElement) and the replay side (try/catch).", next_step="Justin: close as covered by 1673.", tags=("maintainer-close", "posthog-in-fork"), downstream="In PostHog fork — do not adopt from that fact.", related=(1798,), message="Closing: #1673 merged on 2026-10-26 and covers this.")
-pr(1448, "close", reason="Adds an rrweb-worker package to escape rollup-plugin-web-worker-loader bugs. The build moved to Vite and the canvas worker is now imported with ?worker&inline (PR 1762, merged 2026-02-06), so the rollup loader this works around is gone. Branch is CONFLICTING.", next_step="Eoghan: close as superseded by the Vite worker build (1762); ask the author to reopen issues 1376/1377 only if they still reproduce on 2.x.", related=(1376, 1377))
+pr(1448, "close", reason="Adds an rrweb-worker package to escape rollup-plugin-web-worker-loader bugs. The build moved to Vite and the canvas worker is now imported with ?worker&inline (PR 1762, merged 2026-02-06), so the rollup loader this works around is gone. Branch is CONFLICTING.", next_step="Eoghan: close as superseded by the Vite worker build (1762); close issue 1377 with it.", related=(1377,))
 pr(1416, "close", reason="Adds a playerClassName prop and height:100% styles to rrweb-player. Yun asked on 2024-02-26 for the use case, docs and a changeset; the author never answered. Labelled waiting-for-more-info.", next_step="Close. Yun's 2024-02-26 questions went unanswered for two years.")
 pr(1413, "close", reason="Fixes open issue #1412: the canvas manager's rAF snapshotter only finds canvases with document.querySelectorAll, so canvases inside shadow roots are never captured. The PR walks every element's shadowRoot recursively. Main still has the document-only lookup, so nothing merged covers it. No test, no changeset, and the querySelectorAll('*') walk runs on every snapshot tick. Verified 2026-11-06: 1428 finds shadow-root canvases through the ShadowDomManager and iframe canvases through addWindow, with tests; this PR walks every element each tick and has no test.", next_step="Close in favor of 1428, which covers canvases in iframes and shadow roots together.", tags=("posthog-in-fork",), downstream="In PostHog fork — do not adopt from that fact.", related=(1428, 1235))
 pr(1302, "close", reason="Re-inserts nodes into addedSet to fix emit order for shuffled addLists. mdellanoce showed a performance regression on jstree-style mutations (2023-10-27) and the author moved it to draft saying the approach is not optimal (2023-10-30). The linear-time alternative lives in 1300, which the thread treats as the follow-up. Eoghan's 2025-02-04 question about 1277 went unanswered. Verified 2026-11-06: 1652's merged description names this PR as the prior attempt at the case it solves.", next_step="Eoghan: close; 1652 (merged 2026-09-17) covers the ordering case and 1300 closes with it.", tags=("posthog-shipped",), downstream="Shipped posthog-js 4130. They almost diverged to Set.delete; reverted to upstream has→delete→add. Later 4697: empty-payload early return skips addedSet/droppedSet reset — still present here.", message="Closing: #1652 merged on 2026-09-17 and reworked addedSet iteration for exactly these shuffled addList cases, and this branch had a measured regression on jstree-style mutations. Thanks for pushing on it; the benchmark fixtures would still be welcome as a separate PR if they show a gap on 2.2.x.")
@@ -224,32 +217,30 @@ pr(389, "close", reason="2020 PR against the pre-monorepo src/record/index.ts th
 
 
 # --- New since the 2026-11-06 morning snapshot ----------------------------
-pr(2006, "review", reason="Justin's follow-up to 2000 (merged 2026-11-06): moves every Vitest declaration to 5.x and happy-dom to 21.0.4 so the lockfile resolves only Vite 8, replaces vitest.workspace.ts with test.projects, renames nine image baselines and awaits file snapshots. 42 files. Untouched and unreviewed since 2026-11-06, six weeks now; Dependabot's 2005 was closed on 2026-11-25 and came back as 2036.", next_step="Eoghan: review and merge, or Justin closes it if the upgrade is no longer wanted; 2036 depends on the answer.", related=(2036,))
 
 # --- New since 2026-11-06 ----------------------------------------------
 pr(2060, "adopt", reason="pseudoClassPlugin rewrote an escaped \\:hover inside a class name when adding its .\\:hover copy, which breaks Tailwind stacked variants such as dark:hover:bg-blue on replay. Three files, +27/-1 with a test, checks green. Eoghan suggested on 2026-12-04 that the changeset also name @rrweb/replay; kevinvandijk was assigned the same day and nothing has moved since.", next_step="kevinvandijk: apply Eoghan's changeset suggestion, review and merge.")
-pr(2059, "merge-now", reason="Eoghan's phase 1 of moving long-recording inactivity handling onto freezePage: while frozen, a user interaction (mouse, touch, scroll, input, drag, selection, viewport) is the only thing that resumes recording, with the source list centralised in a new record/freeze.ts. +415/-22 across 12 files. drakonen approved on 2026-12-08, checks pass and the branch is MERGEABLE.", next_step="Eoghan: merge.", tags=("commercial",))
-pr(2058, "discuss", reason="roggernaut's move of rrweb-player from Svelte 4 to Svelte 5, keeping the constructor, methods, events and published types; it also makes the player load on pages that enforce Trusted Types. +598/-470 in 14 files. Marked ready on 2026-12-04 and now the base of the player series: 2039 targets this branch and 2040 to 2043, 1954 and 2073 stack above it. Not reviewed, and it conflicts with main after the 2.4.0 release. Dependabot's 2036 proposes the same bump blindly.", next_step="Team meeting: decide the Svelte 5 move first, since the whole player series now waits on it; then roggernaut rebases onto main and a reviewer is named.", related=(2039, 2036))
-pr(2057, "review", reason="Snyk bump of react-router-dom from 6.23.1 to 7.18.3 in packages/web-extension, one line, for a high-severity ReDoS advisory (SNYK-JS-REACTROUTER-23184466). Justin noted on 2026-12-02 that the merge risk is high: v7 is a major version with a different model. Untouched since, and the branch now conflicts with main. 2076 is the same kind of Snyk major bump.", next_step="Justin: decide whether the extension takes the v7 major now or this is closed and the vulnerability handled another way.", tags=("security",), related=(2076,))
-pr(2055, "merge-now", reason="With recordCanvas on, one canvas tainted by a cross-origin image made the snapshot throw a SecurityError from getImageData and recording stopped (issue 2054). The blank-canvas check now treats an unreadable canvas as blank. +79/-25 in 3 files with tests. Justin approved on 2026-12-04 and asked the author to run Prettier; the author has not pushed since, and the Format Check is the only failing check.", next_step="Justin: push the Prettier fix to the branch yourself and merge.", related=(2054,))
-pr(2053, "merge-now", reason="On a canvas blocked by blockClass or blockSelector, drawing calls were skipped but property setters such as ctx.fillStyle and ctx.font were still recorded with their values; the 2d and WebGL setter hooks had no isBlocked check. Fixes issue 2007, which the pre-release privacy suite reported on all three engines. +193/-17 with tests. Justin approved on 2026-12-04, checks pass and the branch is MERGEABLE.", next_step="Justin: merge.", tags=("strengthens-privacy",), related=(2007,))
+pr(2059, "merge-now", reason="Eoghan's phase 1 of moving long-recording inactivity handling onto freezePage: while frozen, a user interaction (mouse, touch, scroll, input, drag, selection, viewport) is the only thing that resumes recording, with the source list centralised in a new record/freeze.ts. +415/-22 across 12 files. drakonen approved on 2026-12-08, checks pass and the branch is MERGEABLE. On 2026-12-18 Justin tested it and found the frozen event queue has no size limit, so a long freeze on a busy page grows memory; Eoghan plans a hibernate follow-up that discards the queue, and Justin agreed to leave the limit to it.", next_step="Eoghan: merge, and open the hibernate follow-up that bounds the queue.", tags=("commercial",))
+pr(2058, "discuss", reason="roggernaut's move of rrweb-player from Svelte 4 to Svelte 5, keeping the constructor, methods, events and published types; it also makes the player load on pages that enforce Trusted Types. +665/-1121 in 32 files. Marked ready on 2026-12-04 and now the base of the player series: 2039 targets this branch and 2040 to 2043, 1954 and 2073 stack above it. Rebased onto main on 2027-01-01 and mergeable, not reviewed. Dependabot's 2107 proposes the same bump blindly.", next_step="Team meeting: decide the Svelte 5 move first, since the whole player series now waits on it; then name a reviewer.", related=(2039, 2107))
+pr(2057, "review", reason="Snyk bump of react-router-dom from 6.23.1 to 7.18.3 in packages/web-extension, one line, for a high-severity ReDoS advisory (SNYK-JS-REACTROUTER-23184466). Justin noted on 2026-12-02 that the merge risk is high: v7 is a major version with a different model. The branch was updated on 2026-12-25 and still conflicts with main.", next_step="Justin: decide whether the extension takes the v7 major now or this is closed and the vulnerability handled another way.", tags=("security",))
+pr(2055, "merge-now", reason="With recordCanvas on, one canvas tainted by a cross-origin image made the snapshot throw a SecurityError from getImageData and recording stopped (issue 2054). The blank-canvas check now treats an unreadable canvas as blank. +79/-25 in 3 files with tests. Justin approved on 2026-12-04 and asked the author to run Prettier; the author has not pushed in four weeks, and the Format Check is the only failing check.", next_step="Justin: push the Prettier fix to the branch yourself and merge.", related=(2054,))
+pr(2053, "merge-now", reason="On a canvas blocked by blockClass or blockSelector, drawing calls were skipped but property setters such as ctx.fillStyle and ctx.font were still recorded with their values; the 2d and WebGL setter hooks had no isBlocked check. Fixes issue 2007, which the pre-release privacy suite reported on all three engines. +193/-17 with tests. Justin approved on 2026-12-04, four weeks ago, checks pass and the branch is MERGEABLE.", next_step="Justin: merge.", tags=("strengthens-privacy",), related=(2007,))
 pr(2052, "cleanup", reason="roggernaut's fix for var() shorthands that CSSOM serializes as empty longhands (VitePress icons replay as solid squares): when a serialized <style> sheet contains an empty declaration it falls back to the source text. Eoghan requested changes on 2026-11-30 (reference the csswg bug, pass the text into stringifyStylesheet so <link> sheets can follow). The author then asked to hold the merge because the fallback can replay a stale mask after a CSSOM edit, and pushed the failing test Eoghan asked for on 2026-12-02.", next_step="Author: fix the stale-mask case the 2026-12-02 test reproduces and answer Eoghan's regex question; then Eoghan re-reviews.", related=(1322, 1735), message="The failing test for the stale mask after a CSSOM edit is in. Still open before a re-review: a fix for that case, a reference to csswg-drafts 2515 in the comment, the source text passed into stringifyStylesheet so <link> sheets can use it later, and whether the regex from #1322 was considered.")
 pr(2050, "review", reason="Opt-in cursor: { click: 'ripple' } for the replayer: a black and white ripple at each recorded click that stays visible on any background; the default click indicator is unchanged. Now stacked on 1982's branch (the element cursor in the replayer), which leaves +326/-8 in 7 files. Not reviewed.", next_step="Justin: review the option shape and the rendering cost, after 1982.", related=(1982,))
 pr(2049, "review", reason="Adds a captionStyle option to rrweb-player for caption annotations: position on a three by three grid, font size, colors and an outline. +748/-21 across 15 files. Not reviewed.", next_step="Justin: review.")
 pr(2048, "review", reason="Justin's draft copies the published Browser Client guide into docs/cloud/browser-client.md as a one-page pilot so contributors can propose edits to the rrweb Cloud docs in this repo. Draft since 2026-11-26.", next_step="Justin: mark it ready or close it once the pilot is decided.", tags=("commercial",))
-pr(2045, "cleanup", reason="Opt-in adaptiveSkip (skip speed from the length of each gap, one to three seconds per gap) in the replayer and a skip indicator in rrweb-player. It targets 2037's branch and was built on 2044, which Eoghan's 2074 is meant to replace, and it now conflicts with that branch. +2309/-531 in 28 files. Not reviewed.", next_step="roggernaut: rebase onto 2037's branch with 2074 in place of 2044; then Eoghan reviews.", related=(2037, 2074, 2044))
-pr(2044, "close", reason="Made inactivity skipping land exactly on the next interaction and fixed the three cases from the 2026-11-26 review of 2037. Eoghan has since fixed those review points in 2037 itself and opened 2074 on 2026-12-07 as a much smaller way to land a skip exactly (+272/-8 against +1339/-66 here), stating it is intended to replace this PR. This one now conflicts with 2037's branch.", next_step="roggernaut: check that 2074 covers every case tested here and move any missing test over, then close.", related=(2074, 2037, 2045), message="#2074 lands a skip exactly with a much smaller change, and the review fixes from this PR are already in #2037. Unless a case tested here is not covered there, this can be closed in favour of #2074; any test that #2074 is missing is welcome as a follow-up on it.")
+pr(2045, "cleanup", reason="Opt-in adaptiveSkip (skip speed from the length of each gap, one to three seconds per gap) in the replayer and a skip indicator in rrweb-player. It targets 2037's branch and was built on 2044, which Eoghan's 2074 is meant to replace, and it still conflicts with that branch. +2309/-531 in 28 files. Not reviewed.", next_step="roggernaut: rebase onto 2037's branch with 2074 in place of 2044; then Eoghan reviews.", related=(2037, 2074, 2044))
+pr(2044, "close", reason="Made inactivity skipping land exactly on the next interaction and fixed the three cases from the 2026-11-26 review of 2037. Eoghan has since fixed those review points in 2037 itself and opened 2074 on 2026-12-07 as a much smaller way to land a skip exactly (+272/-8 against +1339/-66 here), stating it is intended to replace this PR. This one now conflicts with 2037's branch. roggernaut agreed on 2026-12-24 to go with 2074.", next_step="roggernaut: close; the one missing case is reported on 2074.", related=(2074, 2037, 2045), message="#2074 lands a skip exactly with a much smaller change, and the review fixes from this PR are already in #2037. Unless a case tested here is not covered there, this can be closed in favour of #2074; any test that #2074 is missing is welcome as a follow-up on it.")
 pr(2039, "discuss", reason="First feature PR of roggernaut's player series, since 2026-12-04 stacked on the Svelte 5 move (2058): opt-in Left/Right jump shortcuts, Space to play or pause, jump controls and click-to-play, all off by default, under a new features option. +2623/-101 across 17 files. 2040, 2041 and 2043 stack on it. Not reviewed; the Format Check fails.", next_step="Team meeting: agree on the features option namespace and whether the series ships through a canary build as Eoghan asked for 1954; then name a reviewer for this base PR.", tags=("commercial",), related=(2040, 2041, 2042, 2043, 2058))
-pr(2040, "discuss", reason="Player series, second: opt-in compact toolbar (features.toolbar) with speed and settings panels and an opt-in Download menu; the classic controls stay the default. Builds on 2039.", next_step="Team meeting: decide with 2039; review after it.", tags=("commercial",), related=(2039,))
+pr(2040, "discuss", reason="Player series, second: opt-in compact toolbar (features.toolbar) with speed and settings panels and an opt-in Download menu; the classic controls stay the default. Builds on 2039. 2119 stacks an iPhone fill-the-window mode on it.", next_step="Team meeting: decide with 2039; review after it.", tags=("commercial",), related=(2039, 2119))
 pr(2041, "discuss", reason="Player series, third: features.timeline with compressed inactive periods and a seek preview, both opt-in. Builds on 2040.", next_step="Team meeting: decide with 2039; review after 2040.", tags=("commercial",), related=(2039, 2040))
 pr(2042, "discuss", reason="Player series: opt-in activity graph on the timeline (input, scroll and pointer bands plus a click lane). Built on 2041, but back in draft since the series moved onto Svelte 5: it still targets main and conflicts.", next_step="Team meeting: decide with 2039; roggernaut restacks it on 2041 before anyone reviews.", tags=("commercial",), related=(2039, 2041))
 pr(2043, "discuss", reason="Player series: opt-in zoom up to four times the fitted size, following the recorded cursor while zoomed. Builds on 2040.", next_step="Team meeting: decide with 2039; review after 2040.", tags=("commercial",), related=(2039, 2040))
-pr(2037, "review", reason="Eoghan drops the player's disabled state so Skip Inactive works while playing or after jumping into an inactive stretch. He has folded the three points from roggernaut's 2026-11-26 review (index lookup for simultaneous clicks, skips starting at t=0, batched actions) into this branch, and 2074 stacks the exact-landing fix on top. +542/-114 in 11 files, checks green, no maintainer review yet.", next_step="Justin: review this together with 2074.", related=(2074, 2044, 2045))
-pr(2036, "close", reason="Dependabot bump of nine packages, the successor to 2005 (closed 2026-11-25): vitest 1 to 4, happy-dom 14 to 21, turbo, svelte 4 to 5. The happy-dom part carries security fixes up to 21.0.4 (code injection in its ESM compiler, an SSRF, an authorization header forwarded on redirect); happy-dom is a test-only dependency. Justin's 2006 does the Vitest and happy-dom upgrade deliberately and 2058 is the Svelte 5 migration.", next_step="Eoghan: close; 2006 and 2058 cover the parts worth doing. Check that 2006 ends on happy-dom 21.0.4 or later.", related=(2006, 2058), tags=("security",))
-pr(2035, "merge-now", reason="Canvas mutations decode their arguments asynchronously and were fired without awaiting, so after a seek a slow frame could draw over later ones and leave the canvas stale. Mutations are now chained per target canvas. +104/-9 with a test. Justin approved on 2026-12-04. Two loose ends, both a maintainer can push: Eoghan's 2026-11-25 changeset suggestion (add @rrweb/replay) and a failing Format Check.", next_step="Justin: apply the changeset suggestion and Prettier on the branch, then merge.")
+pr(2037, "review", reason="Eoghan drops the player's disabled state so Skip Inactive works while playing or after jumping into an inactive stretch. He has folded the three points from roggernaut's 2026-11-26 review (index lookup for simultaneous clicks, skips starting at t=0, batched actions) into this branch, and 2074 stacks the exact-landing fix on top. +555/-114 in 11 files, one check failing, no maintainer review yet.", next_step="Justin: review this together with 2074.", related=(2074, 2044, 2045))
+pr(2035, "merge-now", reason="Canvas mutations decode their arguments asynchronously and were fired without awaiting, so after a seek a slow frame could draw over later ones and leave the canvas stale. Mutations are now chained per target canvas. +104/-9 with a test. Justin approved on 2026-12-04 and nothing has moved since. Two loose ends, both a maintainer can push: Eoghan's 2026-11-25 changeset suggestion (add @rrweb/replay) and a failing Format Check.", next_step="Justin: apply the changeset suggestion and Prettier on the branch, then merge.")
 pr(2034, "review", reason="With recordCanvas and sampling.canvas set, a WebGPU canvas was never recorded because its texture expires after presentation and createImageBitmap returns a transparent bitmap. The fix captures inside the frame. +215/-46 in 4 files. Not reviewed.", next_step="Eoghan: review the capture timing.")
 pr(2030, "review", reason="drakonen adds a browser playground in docs/playground for trying recorder options against a sample form and a mutating page, inspecting events and replaying them. It loads the recorder and player from the canary CDN. +1491 in 3 files. Not reviewed.", next_step="Justin: review and decide where the playground is published.")
-pr(2026, "adopt", reason="absolutifyURLs popped the host when .. crossed the root and read a / in the base URL's query as a path segment, producing broken urls. Fixes issue 2025. +49/-3 with tests, checks green. kevinvandijk was assigned on 2026-12-04; the author pinged again on 2026-12-12 with no answer. 1733 edits the same function for hash-router bases.", next_step="kevinvandijk: review and merge, then settle 1733 against the result.", related=(2025, 1733))
+pr(2026, "cleanup", reason="absolutifyURLs popped the host when .. crossed the root and read a / in the base URL's query as a path segment, producing broken urls. Fixes issue 2025. +62/-11 with tests. Eoghan reviewed on 2026-12-21 and requested changes on 2026-12-22: simplify the minLength guard, say when href would lack a protocol or reject that case, drop the unexplained #fragment handling, and name @rrweb/record in the changeset. The author answered in the threads on 2026-12-21. 1733 edits the same function for hash-router bases.", next_step="Author: push the changes from Eoghan's 2026-12-22 review; kevinvandijk then merges and settles 1733 against the result.", message="Eoghan's 2026-12-22 review has the open points: the simpler `minLength` guard, whether an `href` without a protocol can happen at all, the `#fragment` handling that needs a reason or can go, and `@rrweb/record` in the changeset. With those pushed this can land.", related=(2025, 1733))
 pr(2019, "review", reason="drakonen adds recordOptions.privacy: strong masking replaces every nonempty input value with eight stars capped by maxlength so length no longer leaks, per-character keeps one star per character, and input focus is recorded. +918/-264 across 16 files. Eoghan commented on 2026-11-13 (the fixed size should be tied to a setting; focus fields on a mouse interaction event feel wrong) and on 2026-12-01 (keep the interaction list in sync with replay). drakonen is the assignee. This is the privacy policy work itself and supersedes the bucketMasker draft 1989.", next_step="drakonen: answer Eoghan's 2026-12-01 comments, then Eoghan re-reviews.", tags=("strengthens-privacy",), related=(1989, 1972))
 pr(2017, "discuss", reason="roggernaut adds an optional rrweb Cloud mode to the web extension: a recording uploads when stopped, connected from the dashboard; offline recording is unchanged. +10463/-1197 across 80 files. Eoghan called it a real improvement on 2026-11-18 because the blanket all-sites permission goes, but it drops multi-page navigation; he proposed prompting for the active tab's origins instead.", next_step="Team meeting: settle the permission model from Eoghan's 2026-11-18 comment (per-tab origins versus no multi-page navigation), then assign the review.", tags=("commercial", "impacts-privacy"), related=(1936,))
 pr(2014, "adopt", reason="Removes replay code that does nothing: preloadImages preloads nothing (deserializeArg already does) and the drawImage branch in canvas/2d.ts makes the same call as the normal path. +6/-37. The author asks whether the unused event parameter should stay for compatibility.", next_step="Eoghan: review, answer the parameter question, and merge.")
@@ -257,22 +248,51 @@ pr(2013, "adopt", reason="Removes the polyfill() helper that patched forEach ont
 pr(2008, "discuss", reason="roggernaut adds @rrweb/rrweb-plugin-keydown-record: Enter, Tab, Escape, arrows and shortcuts as plugin events with the focused node id, so a recording can be turned into an end-to-end test. Printable keys are off by default and never recorded in masked or password fields; nothing is recorded on blocked elements. +570 across 15 files. A new plugin and a new class of recorded data.", next_step="Team meeting: decide whether a keydown plugin belongs in the repo and whether its masking defaults are strict enough.", tags=("impacts-privacy", "commercial"))
 
 # --- New since 2026-12-04 ---
-pr(2086, "adopt", reason="rrweb hooks the option.selected setter, but initInputObserver read the tag name before walking up to the parent, so the event was dropped as an OPTION, and options inside an optgroup stopped one level short of the select. It now resolves option.closest('select') first, so a controlled select in React 19 records its change (issue 1816). +53/-8 in 3 files with a test and changeset, checks green. Not reviewed.", next_step="Eoghan: review and merge.", related=(1816,))
-pr(2085, "adopt", reason="The Replayer remembers the first FullSnapshot it builds as a poster and skips rebuilding it when cast. Building a different FullSnapshot never cleared that marker, so in a recording with two page loads, playing page two to the end and then pausing back into page one applied page one's events to page two's document. The marker is now cleared whenever another FullSnapshot is built. +113/-9 with a two-page-load test, checks green. Not reviewed.", next_step="Eoghan: review and merge.")
-pr(2084, "adopt", reason="The hover-class postcss plugin kept visited rules in an array and called indexOf for every rule, which is quadratic on large stylesheets and dominates first-frame time. A WeakSet replaces the array with identical output. +9/-3 with a changeset and a benchmark in the description. Not reviewed.", next_step="Eoghan: review and merge.")
-pr(2083, "discuss", reason="Justin adds a new published package, @rrweb/cli (sign in to rrweb Cloud, share, publish, revoke and verify replays), and an agent skill, rrweb-frontend-replay-proof, that records a masked replay of a UI change and attaches the share link to a PR. +28956/-20 across 112 files, including the CI workflow. Copilot recommended changes on 2026-12-16: unknown top-level event fields are stripped before the privacy validation, so plugin-added metadata can reach the shared JSON unmasked while the check reports success, and a partial HTTP request can hold the login callback open past its deadline. No maintainer review.", next_step="Team meeting: decide whether the Cloud CLI and the skill belong in this repository and release train; Justin answers Copilot's privacy-validation finding before anyone reviews 112 files.", tags=("impacts-privacy", "commercial"))
-pr(2082, "adopt", reason="absolutifyURLs did not allow whitespace inside url( ... ): url( 'a.jpg' ) fell into the unquoted branch with its spaces and quotes and came out as invalid CSS, which shows up in snapshots of style attributes. +55/-2 in 3 files with tests and a changeset, checks green. Not reviewed. 2026 and 1733 edit the same function.", next_step="Eoghan: review and merge, in one sitting with 2026.", related=(2026,))
-pr(2081, "review", reason="The Changesets release PR for 2.4.1, opened 2026-12-10 after 2.4.0 shipped on 2026-12-07. So far it carries one fix, TouchCancel on pointercancel (2001). It grows as changesets land on main.", next_step="Justin: merge when the approved fixes (2053, 2055, 2035, 1907, 2059) are in and 2.4.1 should go out.")
-pr(2078, "discuss", reason="Justin's draft makes the browser client send recording metadata to rrweb Cloud: with includePii on, the user agent, client-hint brands, platform, mobile flag, touch points and primary pointer type; and webdriver: true on automated sessions even with includePii off. +771/-24 in 9 files; the branch also drags in unrelated files and needs a rebase. roggernaut asked on 2026-12-11 for the webdriver flag (now in) and for high-entropy client hints (model, platform version, architecture). New data leaving the page, and which of it counts as PII, is a policy call.", next_step="Team meeting: agree which fields sit behind includePii and whether high-entropy hints are collected; then Justin rebases and marks it ready.", tags=("impacts-privacy", "commercial"))
-pr(2077, "review", reason="drakonen masks text inputs that carry a password autocomplete hint (current-password, new-password) and remembers password input names during the snapshot, so a show-password toggle that swaps in a text input with the same name stays masked. +272/-19 in 8 files with an integration test. Eoghan asked on 2026-12-10 whether the id should be remembered too; drakonen added that on 2026-12-17.", next_step="Eoghan: re-review drakonen's 2026-12-17 push and merge.", tags=("strengthens-privacy",), related=(2019,))
-pr(2076, "review", reason="Snyk bump of fflate from 0.4.9 to 0.8.4 in packages/packer, one line, for a high-severity advisory (SNYK-JS-FFLATE-23401432, unchecked input for a loop condition). fflate is what @rrweb/packer uses to unpack recordings, so the vulnerable code sees untrusted input. The merge-risk note of 2026-12-08 rates it high: 0.8.0 changed the synchronous decompression API, and the ESLint check fails on the branch. Untouched since.", next_step="Justin: port packer to the fflate 0.8 API on this branch and merge, or say how the advisory is handled otherwise.", tags=("security",), related=(2057,))
-pr(2075, "review", reason="A regression in the current release: since the protected-rebuild guard (1834), every full-snapshot rebuild throws in Firefox 140 ESR, so replay does not work there. Firefox replaces an iframe's initial about:blank document after insertion, and the guard had registered the old document. The fix keys the guard on the sandboxed iframe element instead. +47/-4 in 3 files with a test. Eoghan left two suggestions on 2026-12-09 (name rrweb and @rrweb/replay in the changeset, drop a comment); the author asked Justin, who wrote the guard, to judge the trade-off.", next_step="Justin: confirm that keying the guard on the iframe element keeps the script-execution protection, then merge with Eoghan's two suggestions applied.", tags=("security",))
-pr(2074, "review", reason="Eoghan's replacement for 2044, stacked on 2037's branch: the replay timer advanced a whole frame before running due actions, so at skip speed (one 16 ms frame is 5.76 s of recording at 360x) the playhead overshot the interaction that ends a gap. This stops the playhead exactly where the skip ends. +272/-8 in 4 files with tests, checks green. No review yet.", next_step="Justin: review together with 2037; roggernaut confirms it covers the cases 2044 tested.", related=(2037, 2044, 2045))
+pr(2086, "adopt", reason="rrweb hooks the option.selected setter, but initInputObserver read the tag name before walking up to the parent, so the event was dropped as an OPTION, and options inside an optgroup stopped one level short of the select. It now resolves option.closest('select') first, so a controlled select in React 19 records its change (issue 1816). +50/-8 in 3 files with tests. Eoghan requested changes on 2026-12-18 (drop the select multiple case, which Justin's 2087 takes on with replayer support); the author did that the same day and is waiting.", next_step="Eoghan: re-review the 2026-12-18 push and merge before 2087.", related=(1816, 2087))
+pr(2085, "adopt", reason="The Replayer remembers the first FullSnapshot it builds as a poster and skips rebuilding it when cast. Building a different FullSnapshot never cleared that marker, so in a recording with two page loads, playing page two to the end and then pausing back into page one applied page one's events to page two's document. The marker is now cleared whenever another FullSnapshot is built. +113/-9 with a two-page-load test, checks green. Eoghan was assigned on 2026-12-18; not reviewed yet.", next_step="Eoghan: review and merge.")
+pr(2078, "discuss", reason="Justin's draft makes the browser client send recording metadata to rrweb Cloud: with includePii on, the user agent, client-hint brands, platform, mobile flag, touch points and primary pointer type; and webdriver: true on automated sessions even with includePii off. +902/-24 in 9 files; the branch also carries an unrelated workflow file. roggernaut asked on 2026-12-11 for the webdriver flag (now in) and for high-entropy client hints (model, platform version, architecture). New data leaving the page, and which of it counts as PII, is a policy call.", next_step="Team meeting: agree which fields sit behind includePii and whether high-entropy hints are collected; then Justin marks it ready.", tags=("impacts-privacy", "commercial"))
+pr(2077, "review", reason="drakonen masks text inputs that carry a password autocomplete hint (current-password, new-password) and remembers password input names during the snapshot, so a show-password toggle that swaps in a text input with the same name stays masked. +272/-19 in 8 files with an integration test. Eoghan asked on 2026-12-10 whether the id should be remembered too; drakonen added that on 2026-12-17. The branch now conflicts with main.", next_step="drakonen: rebase onto main; then Eoghan re-reviews the 2026-12-17 push.", tags=("strengthens-privacy",), related=(2019,))
+pr(2075, "review", reason="A regression still in the current release, 2.4.2: since the protected-rebuild guard (1834), every full-snapshot rebuild throws in Firefox 140 ESR, so replay does not work there. Firefox replaces an iframe's initial about:blank document after insertion, and the guard had registered the old document. The fix keys the guard on the sandboxed iframe element instead. +47/-4 in 3 files with a test. Eoghan left two suggestions on 2026-12-09 (name rrweb and @rrweb/replay in the changeset, drop a comment); the author asked Justin, who wrote the guard, to judge the trade-off.", next_step="Justin: confirm that keying the guard on the iframe element keeps the script-execution protection, then merge with Eoghan's two suggestions applied.", tags=("security",))
+pr(2074, "review", reason="Eoghan's replacement for 2044, stacked on 2037's branch: the replay timer advanced a whole frame before running due actions, so at skip speed (one 16 ms frame is 5.76 s of recording at 360x) the playhead overshot the interaction that ends a gap. This stops the playhead exactly where the skip ends. +272/-8 in 4 files with tests, checks green. roggernaut agreed on 2026-12-24 to take it over 2044 and reported one bug: pausing just after a skip lands on a mouse movement and pressing play starts skipping again; a test in 2044 covers it.", next_step="Eoghan: fix the pause-after-skip bug and take the test from 2044; then Justin reviews it with 2037.", related=(2037, 2044, 2045))
 pr(2073, "discuss", reason="roggernaut's draft adds viewer editing of timeline markers as a second opt-in player module (drag range ends, rename, remove, a selection lane). +5967/-1232 in 33 files. It targets the branch of 1954, which itself sits on the player series and Svelte 5, and it conflicts with that branch.", next_step="Team meeting: decide with the player series (2039) and 1954; nothing to review until 1954 settles.", tags=("commercial",), related=(1954, 2039))
 pr(2072, "review", reason="Justin adds a pre-commit hook, installed by yarn install into Git's own hooks directory, that runs Prettier on staged .ts and .md files through git-format-staged; an existing hook or core.hooksPath is left alone. +84/-1 in 4 files. It needs Python 3 on PATH. Two approved PRs (2055, 2035) are held up by the Format Check today, which is the problem this removes. Replaces the 2024 husky draft 1477.", next_step="Eoghan: review, mainly the Python 3 requirement and the install-on-yarn-install behaviour; then close 1477.", related=(1477,))
 pr(2068, "review", reason="When Chrome's accessibility support is on (VoiceOver, any app using the system accessibility APIs), the replayer's focus() on a recorded field opens the viewer's own saved addresses over the replay, and the viewer's key presses reach the focused field. The Replayer now makes the field read-only during the recorded focus call and keeps viewer keys out. +411/-3 in 4 files with tests, checks green. Not reviewed.", next_step="Eoghan: review the read-only window around focus() and merge.")
 pr(2067, "review", reason="Reduces getWindowScroll to document.scrollingElement with window.scrollX/scrollY as the fallback, dropping a chain of old-browser fallbacks. +2/-16 in one file, no test and no changeset. The claim that behaviour is unchanged (quirks mode included) is the thing to check.", next_step="Eoghan: confirm no supported browser needs the removed fallbacks, ask for a changeset, then merge.")
-pr(2062, "adopt", reason="The selection observer registered selectionchange without a target, so it always listened on the top-level document: selections inside same-origin iframes were never recorded, and every selection in the main page ran each iframe's handler. It now passes the observed document, as the other observers do. +40/-1 in 3 files with a test that fails without the fix, checks green. Not reviewed.", next_step="Eoghan: review and merge.")
+pr(2062, "merge-now", reason="The selection observer registered selectionchange without a target, so it always listened on the top-level document: selections inside same-origin iframes were never recorded, and every selection in the main page ran each iframe's handler. It now passes the observed document, as the other observers do. +41/-1 in 3 files with a test that fails without the fix. Eoghan approved on 2026-12-18, the author applied the changeset suggestion on 2026-12-28, checks pass and the branch is MERGEABLE.", next_step="Eoghan: merge.")
+
+# --- New since 2026-12-18 ---
+pr(2125, "adopt", reason="When a media event carries no loop or muted value, the replayer falls back to the element's attributes, and both checks were inverted, so a video without loop was treated as looping. Affects videos added after the full snapshot in recordings from before 2.0.0-alpha.13. +61/-2 in 3 files with a test, checks green. roggernaut reviewed it positively on 2027-01-02; a core maintainer has the final say.", next_step="Eoghan: give the final approval and merge.")
+pr(2124, "review", reason="Two cases where the replayer leaves events out: pause(totalTime) stops one event short of the end, and a pause from inside an event handler drops the rest of that moment's events. +434/-5 in 4 files with tests, checks green. Not reviewed.", next_step="Eoghan: review the end-of-replay and pause-in-handler changes.")
+pr(2123, "review", reason="Opt-in smoothScroll for the replayer, so the page keeps up during fast scrolling. Split out of 1983 on 2027-01-01, as Eoghan asked on 2026-11-05, and can merge in either order with it. +2500/-5 in 7 files, mostly test fixtures. Not reviewed.", next_step="Eoghan: review; this is the split he asked for on 1983.", related=(1983,))
+pr(2122, "discuss", reason="Eoghan records the visitor's CSS media features (color scheme, pointer, hover, display mode) in the Meta event and replays the page in the recorded color scheme, so a page recorded in dark mode no longer replays as light. +511/-3 in 14 files with tests. It adds a field to the event format and records more about the visitor's device by default. Not reviewed.", next_step="Team meeting: agree on the mediaFeatures field and whether it is on by default; then Justin reviews.", tags=("impacts-privacy", "commercial"))
+pr(2121, "review", reason="Anyone with a share link can watch the recording, and the CLI could print a link's token in error output or CI logs when its shape was unusual. It now collects the exact tokens it was given or created and hides those. +115/-5 in 5 files with tests. roggernaut's 2027-01-01 review agrees with the approach and found edge cases: a slow scan on long arguments, a link wrapped before its path, and whole messages replaced with [REDACTED].", next_step="Eoghan: work in the 2027-01-01 review findings; then Justin reviews.", tags=("security", "strengthens-privacy"), related=(2120,))
+pr(2120, "cleanup", reason="Sends the CLI version as the User-Agent on every rrweb Cloud request and stops failing when a response gains a field. +245/-39 in 16 files with tests. roggernaut requested changes on 2027-01-01: bundling @rrweb/cli/verification now crashes on import. The other comments are small, and roggernaut offered to push the fixes.", next_step="Eoghan: fix the import crash, or accept the offered fixes; then Justin reviews.", tags=("commercial",), related=(2121,), message="The open blocker from the 2027-01-01 review: bundling `@rrweb/cli/verification` crashes on import, because the version lookup runs at load. The remaining comments there are small, and fixes with tests are ready to push if you want them.")
+pr(2119, "discuss", reason="Player series: on iPhones, where Safari only allows fullscreen for videos, the compact toolbar's fullscreen button now makes the player fill the window. One commit on top of 2040; GitHub shows the whole stack in the diff.", next_step="Team meeting: decide with 2039; review after 2040.", tags=("commercial",), related=(2040, 2039))
+pr(2117, "review", reason="Justin keeps an element's parsed inline style between changes in rrdom instead of parsing and rewriting the attribute every time, which makes a jump through many inline style changes up to 3.9 times faster. +449/-55 in 12 files with tests. Stacked on 2113.", next_step="Eoghan: merge 2113 first, then review this.", related=(2113,))
+pr(2116, "review", reason="After a seek, the replay could miss the :hover highlight or keep it on an older element when the last click was on an element added during that seek, because the target was looked up in the real page before the virtual DOM was flushed. +284/-24 in 3 files with tests, checks green. Not reviewed.", next_step="Eoghan: review and merge.")
+pr(2115, "adopt", reason="Two replay fixes by Justin, one commit each: changes to a constructed stylesheet were dropped when one seek passed both its creation and the change, and body children could end up in the wrong order. +131/-13 in 6 files with tests, checks green. Not reviewed.", next_step="Eoghan: review and merge.")
+pr(2114, "review", reason="Fixes issue 2109 in browser-client: events over the 1 MB WebSocket limit are now measured in UTF-8 bytes and sent over HTTP, failures are retried, and recording-meta stays with the first snapshot. +761/-83 in 4 files with tests, checks green. Not reviewed.", next_step="Justin: review the retry and timer logic.", tags=("commercial",), related=(2109,))
+pr(2113, "adopt", reason="Changing one inline style property during fast-forward rewrote the whole style attribute and mangled other names in it: -webkit-line-clamp lost its dash and --myColor became --my-color. +87/-10 in 4 files with a test, checks green. 2117 stacks on it. Not reviewed.", next_step="Eoghan: review and merge.", related=(2117,))
+pr(2112, "adopt", reason="Eoghan skips three CI jobs that only work in rrweb-io/rrweb when a fork runs Actions; without this the ESLint check fails on every PR in a fork. +3/-1 in 3 workflow files, checks green.", next_step="Justin: review and merge.")
+pr(2110, "adopt", reason="With checkoutEveryNms set, an event before the first full snapshot threw on an undefined timestamp and nothing useful was recorded. +26/-3 in 3 files with a test, checks green. Not reviewed.", next_step="Eoghan: review and merge.")
+pr(2108, "discuss", reason="roggernaut's rewrite of the README: a short recording, a quick start, a section on protecting private data and an updated roadmap. It drops the XHR, fetch and GraphQL plugins from the roadmap and adds roggernaut to the core team. +302/-121. Not reviewed.", next_step="Team meeting: confirm the roadmap and the core team list; then Eoghan merges.", related=(1732,))
+pr(2107, "close", reason="Dependabot bump of seven packages, the successor to 2036 (closed 2026-12-25): turbo, svelte 4 to 5, @babel/core, form-data, lodash, ws and yaml. Two checks fail. 2058 is the Svelte 5 migration, and the major bump is what breaks the group.", next_step="Eoghan: close once 2058 lands, so Dependabot reopens the group without svelte; take the lodash, ws and form-data patches from that.", tags=("security",), related=(2058,), message="Closing: the Svelte 5 migration is done deliberately in #2058, and this group fails CI because of it. Dependabot will open a new group with the remaining updates.")
+pr(2106, "adopt", reason="With a g or y flag on blockClass or maskTextClass, such as /private/g, the regex kept its position between elements and some matching elements were recorded in clear. It is now reset before each check, in one shared helper. +22/-7 in 3 files with a test, checks green. Not reviewed.", next_step="Eoghan: review and merge.", tags=("strengthens-privacy",))
+pr(2104, "adopt", reason="CSS function names are case-insensitive, but absolutifyURLs only matched lower-case url(, so URL(img/a.png) stayed relative and resolved against the player's page. +17/-1 in 3 files with a test, checks green. Same function as 2026 and 1733. Not reviewed.", next_step="Eoghan: review and merge.", related=(2026, 1733))
+pr(2102, "review", reason="With recordCrossOriginIframes on, a blocked cross-origin iframe was still recorded: the parent saved a placeholder but kept accepting the iframe's events. They are now dropped, also when the block comes later. +83/-6 in 4 files with tests. Justin asked on 2026-12-23 for an allowlist of event types that still pass, and for those to be documented in the privacy docs; no answer yet.", next_step="roggernaut: switch to an allowlist and document what still passes; then Justin re-reviews.", tags=("strengthens-privacy",))
+pr(2101, "review", reason="With select masking on, the snapshot dropped the selected option even when maskInputFn returned the value unchanged, so a select set to Name replayed as Price. The choice is now kept when maskInputFn leaves every value of the select alone. +56/-2 in 3 files with tests, checks green. It loosens what masking hides in one case, so the condition is the thing to check. Not reviewed.", next_step="Eoghan: review the condition for keeping the selected option.", tags=("impacts-privacy",))
+pr(2100, "review", reason="The scroll position of an overflowing input follows the width of its text, so recording it for a masked input gave something away about the value. It is now left out of events and snapshots for masked fields. +210/-6 in 7 files with tests, checks green. Not reviewed.", next_step="Eoghan: review.", tags=("strengthens-privacy",))
+pr(2099, "review", reason="Selecting masked text recorded the start and end offsets. A selection that touches masked or blocked text now stops at the edge of that section, and one entirely inside it is recorded as empty. +113/-10 in 3 files with tests, checks green. Not reviewed.", next_step="Eoghan: review.", tags=("strengthens-privacy",))
+pr(2098, "adopt", reason="maskTextClass and maskTextSelector masked text but not HTML comments, so comments inside a masked element were recorded in clear. They are now recorded empty. +30/-1 in 3 files with a test, checks green. Not reviewed.", next_step="Eoghan: review and merge.", tags=("strengthens-privacy",))
+pr(2097, "review", reason="With maskAllInputs on, hidden input values and the names of chosen files were still recorded in clear. Both are now masked and available in maskInputOptions. Fixes issue 1609 and supersedes 1745 and 1610. +62 in 8 files with tests and docs, checks green. Eoghan's 2026-10-27 question on 1745 is still open: should hidden inputs be masked even without maskAllInputs?", next_step="Eoghan: settle the default for hidden inputs, then review and merge.", tags=("strengthens-privacy",), related=(1609, 1745, 1610))
+pr(2096, "adopt", reason="Mouse positions, touches and drags were recorded over blocked elements. The move observer now makes the same isBlocked check as the click, scroll and input observers. +93/-1 in 3 files with a test, checks green. Not reviewed.", next_step="Eoghan: review and merge.", tags=("strengthens-privacy",))
+pr(2095, "review", reason="Justin drains the replay timer queue with a cursor instead of Array.shift(), which moved the rest of the queue for every action in a long replay. +161/-8 in 3 files with tests, checks green. Eoghan asked on 2026-12-22 about the new accessor and a non-null assertion; the branch was updated on 2026-12-26.", next_step="Eoghan: check the 2026-12-26 update against the questions and merge.")
+pr(2093, "review", reason="Clearing a list with replaceChildren() made the recorder walk the same ancestors for every removed child. This applies the idea of 1652 to removals and drains the removal list without shift(). +125/-14 in 6 files with tests. Not reviewed.", next_step="Eoghan: review; he wrote 1652.")
+pr(2092, "review", reason="During fast-forward, every insertion collected all siblings, which made 12,002 text nodes in one cell quadratic. Siblings are now collected only for textarea and style, as suggested in 1417. +106/-6 in 4 files with a test. Not reviewed.", next_step="Eoghan: review.")
+pr(2091, "merge-now", reason="Marks recordings made by the replay proof skill and the CLI with their own jsEntrypoint, so they can be told apart from SDK recordings. +121/-12 in 7 files with tests. Eoghan approved on 2027-01-01, checks pass and the branch is MERGEABLE.", next_step="Justin: read the two small comments from 2027-01-01 and merge.", tags=("commercial",))
+pr(2090, "discuss", reason="Adds createCssRewriteCache({ maxBytes }), a caller-owned cache that replayers can share so identical stylesheets are rewritten once. +241/-22 in 13 files with docs and tests, checks green. It is new public API on a path that Eoghan's 1480 would replace. Not reviewed.", next_step="Team meeting: decide with 1480 whether hover rewriting keeps postcss; if it does, Eoghan reviews the API.", related=(1480,))
+pr(2089, "review", reason="A small reorder in a large document head could make rrdom move every stylesheet, which rebuilds them and drops CSSOM rules. It now keeps children that are already in order attached, using a longest increasing subsequence. +306/-1 in 3 files with tests. Not reviewed.", next_step="Eoghan: review the reordering logic.")
+pr(2087, "review", reason="Justin records and replays each option of a select multiple, which the format could not express before: assigning select.value cleared the other selections. Reuses the Input event with the option's id. +1509/-68 in 12 files with tests. The author of 2086 reported on 2026-12-18 that the three single-select cases from 2086 still reproduce on this branch.", next_step="Justin: rebase on 2086 once it merges so the single-select cases pass; then Eoghan reviews.", related=(2086,))
 
 
 ISSUE: dict[int, dict] = {}
@@ -302,13 +322,12 @@ def issue(
     }
 
 
-issue(1736, "adopt", reason="PR 1905 fixes it once Eoghan's sandbox change is in.", next_step="Close when 1905 merges.", tags=("strengthens-privacy",), related=(1905,))
-issue(1609, "adopt", reason="Hidden-input leak, labeled bug and privacy. PR 1745 adds hidden to maskAllInputs; Eoghan (2026-10-27) wants hidden masked even without maskAllInputs. 1610 is the same patch, older.", next_step="drakonen: land 1745 after Eoghan settles the scope, close 1610, then close this.", tags=("strengthens-privacy",), related=(1745, 1610))
+issue(1736, "adopt", reason="2103 (merged 2026-12-23) stops recording srcdoc next to the recorded document, which removes the race for new recordings; PR 1905 covers old ones once Eoghan's sandbox change is in.", next_step="Ask the reporter to retest on 2.4.2; close if fixed, or when 1905 merges.", tags=("strengthens-privacy",), related=(1905,))
+issue(1609, "adopt", reason="Hidden-input leak, labeled bug and privacy. PR 2097 masks hidden and file inputs under maskAllInputs, superseding 1745 and 1610. Eoghan (2026-10-27) would mask hidden inputs even without maskAllInputs.", next_step="drakonen: land 2097 once Eoghan settles the scope, then close this with 1745 and 1610.", tags=("strengthens-privacy",), related=(2097, 1745, 1610))
 issue(1680, "discuss", reason="Cross-origin iframe origins. Eoghan's 1991 and community 1800 both add the parent-side allowlist; 1679 covers only the child side. One trust model to pick.", next_step="Team meeting: pick 1991, 1800 or 1679, land it, then close.", tags=("strengthens-privacy", "security"), related=(1991, 1800, 1679))
 issue(1675, "review", reason=":hover regex overflow. Eoghan took it on 2026-10-25: 1681 did not improve either test case, and his draft 1480 avoids the regex entirely.", next_step="Eoghan: finish 1480, then close this and 1681.", related=(1480, 1681), message="Eoghan is on this. #1681 did not reproduce an improvement in his tests; #1480 removes the regex path and is the planned fix.")
-issue(1734, "review", reason="Empty CSS declarations (border-top-style: ;) still break replay with CssSyntaxError. PR 1735 strips them with a regex; Eoghan (2025-09-15) says his 1322 approach fixes the same thing.", next_step="Eoghan: pick 1735 or the 1322 approach, land it, then close.", related=(1735, 1322, 1692))
-issue(1692, "review", reason="CSS splitting corrupted stylesheets. 1948 fixed the split points and 1906/1931 added regression tests; Eoghan is assigned and the issue is still open, so a confirmation on 2.2.x is missing.", next_step="Eoghan: confirm it no longer reproduces on 2.2.x, then close; otherwise decide with 1734.", related=(1734, 1735))
-issue(874, "adopt", reason="Has PR 1097. Same masking hole as 1385/1488.", next_step="drakonen: keep open until the masking discussion lands.", tags=("strengthens-privacy",), related=(1097, 1385, 1488))
+issue(1734, "review", reason="Empty CSS declarations (border-top-style: ;) still break replay with CssSyntaxError. PR 1735 strips them with a regex; Eoghan (2025-09-15) says his 1322 approach fixes the same thing.", next_step="Eoghan: pick 1735 or the 1322 approach, land it, then close.", related=(1735, 1322))
+issue(874, "adopt", reason="Has PR 1097. Same masking hole as 1488.", next_step="drakonen: keep open until the masking discussion lands.", tags=("strengthens-privacy",), related=(1097, 1488))
 
 issue(1942, "adopt", reason="Network fallback drops status and timing. PR 1962.", next_step="Merge PR 1962, then close.", related=(1962,))
 issue(1937, "adopt", reason="rebuild() strips attributes from <img> with srcset. PR 1938. Justin expects the 1475 image rework to cover it too.", next_step="Merge PR 1938, then close.", related=(1938, 1475))
@@ -317,41 +336,32 @@ issue(1925, "review", reason="Justin's plan for browser-ready preview assets on 
 issue(1881, "review", reason="Canvas mutations in same-origin iframes. Justin has draft PR 1927.", next_step="Close when 1927 merges.", related=(1927,), tags=("impacts-privacy", "commercial"))
 issue(1816, "adopt", reason="A controlled <select> shows the wrong value during forward play and the right one on seek: the option.selected setter hook dropped the event before reaching the select. PR 2086.", next_step="Merge PR 2086, then close.", related=(2086,))
 issue(1786, "review", reason="UMD global inconsistency.", next_step="Assign an owner.", tags=("commercial",))
-issue(1785, "review", reason="Record bundle size.", next_step="Assign an owner.", tags=("commercial",), related=(1742,))
-issue(1742, "review", reason="Record bundle size.", next_step="Assign an owner.", tags=("commercial",), related=(1785,))
 issue(1724, "review", reason="Web-extension broken.", next_step="Assign an owner.", tags=("commercial",))
 issue(1720, "review", reason="Cross-origin iframe blanks after parent fullSnapshot. PR 1966 fixes it with four tests; the author reworked it after Eoghan's 2026-10-25 questions.", next_step="Eoghan: re-review 1966, merge, then close.", related=(1966,))
 issue(1707, "review", reason="Memory/CPU on rel=preload links.", next_step="Assign an owner. PostHog and Sprig already shipped a production fix for the endless preload-as-style poll.", downstream="PostHog posthog-js 3667 shipped. Sprig/UserLeap rrweb 2 cites this issue and that port.")
 issue(1701, "review", reason="Popover API. Modern UI fidelity.", next_step="Assign an owner.", tags=("commercial",))
 issue(1690, "review", reason="Mobile DOM order.", next_step="Assign an owner.")
 issue(1667, "review", reason="background shorthand expands empty. Related CSSOM bugs.", next_step="Assign an owner.")
-issue(1585, "review", reason="Same-origin iframe leaks. 1755, 1958 and 1971 merged; sibling 1628 closed 2026-10-24. Justin's 1975 covers what 1971 left; Eoghan's 1987 merged on 2026-12-04.", next_step="Ask the reporter to re-test on the next release, then close.", related=(1975, 1963), message="#1971 merged on 2026-10-24 and releases the iframe observers and buffers on teardown (2.2.1). Could you re-test on that release? #1975 and #1987 cover two remaining leaks if you still see growth.")
+issue(1585, "review", reason="Same-origin iframe leaks. 1755, 1958 and 1971 merged; sibling 1628 closed 2026-10-24. Justin's 1975 covers what 1971 left; Eoghan's 1987 merged on 2026-12-04.", next_step="Ask the reporter to re-test on the next release, then close.", related=(1975,), message="#1971 merged on 2026-10-24 and releases the iframe observers and buffers on teardown (2.2.1). Could you re-test on that release? #1975 and #1987 cover two remaining leaks if you still see growth.")
 issue(1626, "review", reason="Adopted stylesheets missing from first full snapshot.", next_step="Assign an owner. Amplitude already ships the full-snapshot inline.", related=(1567,), downstream="Amplitude rrweb 101.")
 issue(1567, "review", reason="Adopted stylesheets missing from first full snapshot. PR 1949 adds them to the snapshot format for direct rrweb-snapshot users, which is a format decision.", next_step="Decide 1949 in the team meeting. Amplitude already ships the full-snapshot inline.", related=(1626, 1949), downstream="Amplitude rrweb 101.")
-issue(1577, "review", reason="Duplicate cross-origin message listeners.", next_step="Assign an owner.", tags=("impacts-privacy",), related=(1590,))
-issue(1590, "review", reason="Duplicate cross-origin message listeners.", next_step="Assign an owner.", tags=("impacts-privacy",), related=(1577,))
+issue(1577, "review", reason="Duplicate cross-origin message listeners.", next_step="Assign an owner.", tags=("impacts-privacy",))
 issue(1564, "review", reason="Table alignment in replay.", next_step="Assign an owner.")
 issue(1505, "review", reason="all: unset expansion.", next_step="Assign an owner.")
-issue(1488, "review", reason="maskInputFn skipped.", next_step="Same hole as 1097 / 1385.", tags=("strengthens-privacy",), related=(1097, 1385, 874))
-issue(1385, "review", reason="maskInputFn skipped.", next_step="Eoghan: same hole as 1097 / 1488; decide with the masking discussion.", tags=("strengthens-privacy",), related=(1097, 1488, 874))
+issue(1488, "review", reason="maskInputFn skipped. The related 1385 was closed on 2026-12-19: 2.4.1 passes initial input values through maskInputFn.", next_step="Ask the reporter to retest on 2.4.2; what is left belongs to 1097.", tags=("strengthens-privacy",), related=(1097, 874))
 issue(1395, "review", reason="Grid template areas. PR 1586. Chrome 152 serializes grid-template-areas correctly (checked 2026-11-06), so the bug is fixed upstream in current Chrome.", next_step="Eoghan: close if the supported Chrome range no longer needs 1586; otherwise review 1586.", related=(1586,), downstream="Amplitude rrweb 126.")
 issue(423, "review", reason="Inline/blob workers vs CSP.", next_step="Keep open with 1699.", tags=("strengthens-privacy", "security"), related=(1699,))
 issue(1699, "review", reason="Inline/blob workers vs CSP.", next_step="Keep open with 423.", tags=("strengthens-privacy", "security"), related=(423,))
-issue(88, "review", reason="removeChild DOMException. Ancient, 17 comments; may already be PR 1907.", next_step="Check whether PR 1907 covers it before closing.", related=(1907,))
+issue(88, "review", reason="removeChild DOMException. Ancient, 17 comments; PR 1907 reworked this handling and merged on 2026-12-18.", next_step="Ask for a retest on 2.4.2, then close.")
 
 issue(1918, "discuss", reason="inlineImages encodes full natural resolution with no cap. Retention cost and high-res PII.", next_step="Team meeting.", tags=("impacts-privacy", "commercial"))
 issue(1913, "discuss", reason="UNSAFE_replayCanvas adds allow-scripts. Documented unsafe, still a footgun.", next_step="Answer with the sandbox ADR, then close or turn into implement-the-ADR.", tags=("impacts-privacy", "security"))
 issue(1899, "discuss", reason="Replay pre-process plugins.", next_step="Team meeting.", tags=("commercial",))
 issue(1896, "discuss", reason="More pseudo-classes. PR 1897. Justin replied 2026-09-16; the authors are exploring an rrweb-level version.", next_step="Decide with PR 1897.", tags=("commercial",), related=(1897,))
-issue(1880, "discuss", reason="Record a subtree only. Can strengthen privacy (less capture) and is commercially useful for widgets.", next_step="Team meeting with 1659 / 111.", tags=("impacts-privacy", "commercial"), related=(1659, 111))
-issue(1659, "discuss", reason="Record a subtree only.", next_step="Team meeting with 1880 / 111.", tags=("impacts-privacy", "commercial"), related=(1880, 111))
-issue(111, "discuss", reason="Record a subtree only.", next_step="Team meeting with 1880 / 1659.", tags=("impacts-privacy", "commercial"), related=(1880, 1659))
+issue(1880, "discuss", reason="Record a subtree only. Can strengthen privacy (less capture) and is commercially useful for widgets.", next_step="Team meeting with 111. Justin pointed 1659 here on 2026-12-19, so this is the tracking issue.", tags=("impacts-privacy", "commercial"), related=(111,))
+issue(111, "discuss", reason="Record a subtree only.", next_step="Team meeting with 1880.", tags=("impacts-privacy", "commercial"), related=(1880,))
 issue(1773, "discuss", reason="Remote control / MITM. Recommend reject, but confirm the product line.", next_step="Confirm out of scope, then close with 987.", tags=("commercial", "impacts-privacy"), related=(987,))
 issue(987, "discuss", reason="Remote control / MITM. Recommend reject.", next_step="Confirm out of scope, then close with 1773.", tags=("commercial", "impacts-privacy"), related=(1773,))
-issue(1671, "discuss", reason="When is 2.0? Trust and adoption.", next_step="Write one public status, then close 1664/1778/1420 as answered here.", tags=("commercial",), related=(1664, 1778, 1420))
-issue(1664, "close", reason="2.0 schedule duplicate.", next_step="Close as answered in 1671.", tags=("commercial",), related=(1671,), message="The 2.x release status is tracked in #1671, so this is closed as a duplicate of that thread. Please follow #1671 for updates.")
-issue(1778, "close", reason="2.0 schedule duplicate.", next_step="Close as answered in 1671.", tags=("commercial",), related=(1671,), message="The 2.x release status is tracked in #1671, so this is closed as a duplicate of that thread. Please follow #1671 for updates.")
-issue(1420, "close", reason="2.0 schedule duplicate.", next_step="Close as answered in 1671.", tags=("commercial",), related=(1671,), message="The 2.x release status is tracked in #1671, so this is closed as a duplicate of that thread. Please follow #1671 for updates.")
 issue(1644, "discuss", reason="Fine-grained blocking, with PR 1642. Eoghan answered on 2026-11-06: maskAllInputs may already cover it, an unmask option is in progress, and masking is being reworked; he asked what needs blocking rather than masking.", next_step="Reporter: answer Eoghan's 2026-11-06 question; then discuss with PR 1642 against the policy API.", tags=("strengthens-privacy", "commercial"), related=(1642,))
 issue(1581, "discuss", reason="Mask attributes. PR 1257 adds a maskAttributeFn for it. Labelled privacy and assigned to drakonen on 2026-11-06; Eoghan noted the same day that its tests should be rechecked against current main.", next_step="drakonen: settle attribute masking with PR 1257 inside the privacy policy design. Do not land a second API.", tags=("strengthens-privacy", "commercial"), related=(1257,))
 issue(1563, "discuss", reason="maskAllText flag. Eoghan replied on 2026-11-06 that privacy options are under review and may land at the policy level, and pointed at maskTextSelector: \"*\" for now.", next_step="Fold into the privacy-at-capture discussion.", tags=("strengthens-privacy",))
@@ -360,18 +370,16 @@ issue(398, "discuss", reason="Session cutter / clip.", next_step="Team meeting w
 issue(160, "discuss", reason="Session cutter / clip.", next_step="Team meeting with 1149 / 1560 / 398.", tags=("commercial",), related=(1149, 1560, 398))
 issue(1528, "discuss", reason="Sanitization vs sandbox. Same debate as the ADR.", next_step="Answer with the sandbox ADR.", tags=("impacts-privacy", "security"))
 issue(1491, "discuss", reason="CSS animation currentTime.", next_step="Team meeting.", tags=("commercial",))
-issue(1337, "discuss", reason="Full snapshot perf.", next_step="Team meeting. Related to 1933 / 1547.", tags=("commercial",), related=(1933, 1547))
-issue(1547, "discuss", reason="Snapshot / mutation perf. 1652 merged 2026-09-17; 1933 carries the throttling from closed 1694.", next_step="Re-measure after 1933, then close or keep.", tags=("commercial",), related=(1933, 1337))
+issue(1547, "discuss", reason="Snapshot / mutation perf. 1652 merged 2026-09-17; 1933 carries the throttling from closed 1694.", next_step="Re-measure after 1933, then close or keep.", tags=("commercial",), related=(1933,))
 issue(1143, "discuss", reason="Web Animations API.", next_step="Yun: bring to the team meeting.", tags=("commercial",))
 issue(419, "discuss", reason="rrdom as an analytics engine. Strategic, not a bug.", next_step="Keep until the matching discussion happens.", tags=("commercial",))
-issue(860, "discuss", reason="Deferred / asset events. The assets PRs.", next_step="Discuss with 1475 / 1848.", tags=("impacts-privacy", "commercial"), related=(1475, 1848))
+issue(860, "discuss", reason="Deferred / asset events. The assets PRs.", next_step="Discuss with 1475.", tags=("impacts-privacy", "commercial"), related=(1475,))
 
 CLEANUP_ISSUES = {
-    1824, 1727, 1713, 1650, 1608, 1595, 1558, 1514, 1473, 1232, 1192, 1075, 951, 377, 1658, 1622, 1723,
+    1824, 1727, 1713, 1650, 1608, 1595, 1558, 1514, 1473, 1232, 1192, 1075, 951, 377, 1622, 1723,
 }
 for n in CLEANUP_ISSUES:
     extra = {
-        1658: "Extension “obfuscated code” complaint — ask for the exact file/build.",
         1622: "Turbo on M1.",
         1723: "pauseAnimation docs question.",
     }.get(n, "Need a reproduction, English summary, or a reduced test case.")
@@ -379,15 +387,14 @@ for n in CLEANUP_ISSUES:
 
 issue(1878, "reject", reason="Captcha/stealth evasion is out of scope and hostile to end users.", next_step="Close. Do not help hide recording from the page or from the user.", tags=("impacts-privacy",))
 issue(1801, "reject", reason="WeChat mini programs / React Native are not DOM.", next_step="Close as out of scope.")
-issue(1606, "reject", reason="Recording JS execution is a profiler, not rrweb.", next_step="Close as out of scope.")
 issue(1048, "reject", reason="IE11.", next_step="Close.")
 # --- New since 2026-11-06 ---
 issue(2054, "adopt", reason="Recording aborts with an uncaught SecurityError when a canvas is tainted by a cross-origin image. PR 2055.", next_step="Justin: merge PR 2055 (approved, needs a Prettier push), then close.", related=(2055,))
-issue(2028, "review", reason="browser-client: secondary recordings upload empty because wsConnectionPaused stays true after stop(). Eoghan asked on 2026-11-23 whether 2016 (merged 2026-11-26, in 2.3.1) already fixes it; no answer yet.", next_step="Reporter: retest on 2.3.1; close if fixed.", tags=("commercial",))
 issue(2025, "adopt", reason="absolutifyURLs produces broken urls when .. crosses the root or the base query contains a slash. PR 2026.", next_step="Merge PR 2026, then close.", related=(2026,))
 issue(2007, "adopt", reason="The pre-release privacy suite found property setters recorded on blocked canvases in all three engines. PR 2053.", next_step="Merge PR 2053, then close.", tags=("strengthens-privacy",), related=(2053,))
 issue(1190, "discuss", reason="recordCrossOriginIframes posts the child frame's recording to whichever page frames it, so any site that embeds the page and runs rrweb receives its content. Asks for a setting that names the trusted origin. Eoghan agreed on 2023-07-07 that a config setting is the only way and invited a PR; 1256, 1679, 1800 and 1991 are the four attempts.", next_step="Team meeting: pick 1991, 1800 or 1679, land it, then close.", tags=("strengthens-privacy", "security"), related=(1680, 1991, 1800, 1679, 1256))
 issue(443, "review", reason="A strict CSP on the page that hosts the player stops the replay iframe from loading the recording's assets. Opened by Sentry's David Cramer in 2020, who proposed the iframe csp attribute; PR 1766 implements exactly that and is stuck on documenting that the attribute is Chrome-only.", next_step="Keep open with PR 1766. Close if 1766 is closed without a replacement.", tags=("security",), related=(1766,))
+issue(2109, "review", reason="browser-client drops a first snapshot over the 1 MB WebSocket limit without a retry and splits it from its metadata, so the recording cannot be played. Worst on pages with multi-byte text, because the limit was checked in characters. PR 2114.", next_step="Justin: review PR 2114, then close.", tags=("commercial",), related=(2114,))
 
 
 TAG_LABEL = {
@@ -941,205 +948,217 @@ HTML_HEAD = r"""<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="utf-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>rrweb intake triage — {{SNAPSHOT_DATE}}</title>
+<meta name="claude:search" content="A triage board for the open pull requests and issues of rrweb, the open source session replay library. A filterable list on the left and one item in full on the right, with its bucket, next step, reasoning and a suggested comment to copy. Dark navy page with gold accents. Also known as an intake board, PR review queue or backlog." />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400..700&display=swap" rel="stylesheet" />
 <style>
+  /* rrweb.com's navy, ink and gold. */
   :root {
-    --bg: #12140f;
-    --bg-2: #1b1e16;
-    --bg-3: #23281c;
-    --ink: #f3efe2;
-    --muted: #9a937c;
-    --line: #3a3f2f;
-    --accent: #d4a017;
-    --accent-2: #7eb8a0;
-    --merge: #d4a017;
-    --adopt: #7eb8a0;
-    --review: #8aa4d4;
-    --discuss: #c48bdb;
-    --cleanup: #d4b07a;
-    --close: #aab1b5;
-    --reject: #d37a6a;
-    --bulk: #7a7668;
-    --chip: #2a2e22;
+    --bg: #0d2035;
+    --bg-top: #142e4a;
+    --bg-bottom: #050c16;
+    --popover: #0a1325;
+    --ink: #dbe2fd;
+    --bright: #f3f5ff;
+    --muted: rgb(219 226 253 / 0.72);
+    --card: rgb(219 226 253 / 0.035);
+    --raised: rgb(219 226 253 / 0.08);
+    --line: rgb(219 226 253 / 0.12);
+    --control: rgb(219 226 253 / 0.3);
+    --gold: #eec202;
+    --button: #ffe373;
+    --on-gold: #0a1325;
+    --merge-now: #eec202;
+    --adopt: #8fe0b5;
+    --review: #9db8ff;
+    --discuss: #c4a8ff;
+    --cleanup: #f2a0c8;
+    --close: #b3bdd4;
+    --reject: #ff8f7e;
+    --bulk: #7f8ba6;
+    --display: "Space Grotesk", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
     color-scheme: dark;
   }
-  * { box-sizing: border-box; }
-  html, body { margin: 0; padding: 0; background: var(--bg); color: var(--ink);
-    font: 14px/1.45 "IBM Plex Sans", "Source Sans 3", "Segoe UI", sans-serif; }
-  a { color: #e8c56a; }
-  a:hover { color: #ffe08a; }
+  * { box-sizing: border-box; min-width: 0; }
+  html { background: var(--bg-bottom); scrollbar-color: rgb(219 226 253 / 0.25) transparent; }
+  body {
+    margin: 0; min-height: 100dvh; display: flex; flex-direction: column; color: var(--ink);
+    font: 15px/1.55 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  body::before {
+    content: ""; position: fixed; inset: 0; z-index: -1;
+    background: linear-gradient(180deg, var(--bg-top), var(--bg) 48%, var(--bg-bottom));
+  }
+  h1, h2, h3, button, select, .display { font-family: var(--display); }
+  h1, h2, h3, p, dl, dd { margin: 0; }
+  a { color: var(--button); text-underline-offset: 2px; }
+  a:hover { color: #fff0b0; }
+  :focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+  button, select { color: var(--ink); cursor: pointer; }
+  svg { width: 14px; height: 14px; flex: none; stroke: currentColor; fill: none; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+
   header.page {
-    padding: 16px 28px 8px;
-    border-bottom: 1px solid var(--line);
-    background: linear-gradient(180deg, #191c13 0%, var(--bg) 100%);
-    position: sticky; top: 0; z-index: 20;
+    display: flex; flex-wrap: wrap; align-items: center; gap: 10px 24px; padding: 12px 20px;
+    border-bottom: 1px solid var(--line); background: rgb(10 19 37 / 0.45);
   }
-  h1 { font-size: 20px; font-weight: 650; letter-spacing: -0.02em; margin: 0 0 2px; }
-  .lede { color: var(--muted); margin: 0 0 10px; font-size: 12px; }
-  /* Two rows of pills: buckets (any of the selected), then narrowing filters (all of the selected). */
-  .filters { display: grid; gap: 6px; margin: 0 0 10px; }
-  .frow { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
-  .flabel { color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: 0.04em; width: 52px; flex: 0 0 52px; }
-  .pill {
-    appearance: none; border: 1px solid var(--line); background: transparent;
-    color: var(--ink); padding: 3px 9px 3px 7px; border-radius: 999px; cursor: pointer;
-    font: inherit; font-size: 12px; line-height: 1.3; display: inline-flex; align-items: center; gap: 6px;
+  h1 { font-size: 20px; font-weight: 700; letter-spacing: -0.04em; color: var(--bright); white-space: nowrap; }
+  .snapshot { font-size: 13px; color: var(--muted); white-space: nowrap; }
+  #buckets { display: flex; flex-wrap: wrap; gap: 6px; }
+
+  .pill, .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 32px; padding: 0 11px;
+    border: 1px solid var(--line); border-radius: 8px; background: var(--card);
+    font-size: 13px; font-weight: 500; line-height: 1; white-space: nowrap; text-decoration: none; color: var(--ink); flex: none;
   }
-  .pill:hover, .pill:focus-visible { border-color: var(--muted); }
+  .pill:hover, .btn:hover { border-color: var(--control); background: var(--raised); color: var(--bright); }
   .pill .n { color: var(--muted); font-variant-numeric: tabular-nums; }
-  .pill .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--pill, var(--muted)); flex: none; }
-  .pill svg { width: 12px; height: 12px; flex: none; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-  .pill.bucket[aria-pressed="true"] { background: var(--pill); border-color: var(--pill); color: #14130b; }
-  .pill.bucket[aria-pressed="true"] .dot { background: #14130b; opacity: 0.55; }
-  .pill.bucket[aria-pressed="true"] .n { color: #14130b; opacity: 0.75; }
-  .pill.narrow[aria-pressed="true"] { background: #1c2a22; border-color: var(--accent-2); color: var(--accent-2); }
-  .pill.narrow[aria-pressed="true"] .n { color: var(--accent-2); opacity: 0.8; }
-  .pill.view[aria-pressed="true"] { background: #2a2410; border-color: var(--accent); color: #ffe08a; }
-  .pill.clear { border-style: dashed; color: var(--muted); }
-  .toolbar { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; margin-bottom: 6px; }
-  .toolbar label { color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: 0.04em; display: inline-flex; align-items: center; gap: 5px; }
-  select, input[type="search"] {
-    background: var(--bg-2); color: var(--ink); border: 1px solid var(--line);
-    border-radius: 6px; padding: 3px 7px; font: inherit; font-size: 12px;
+  .pill[aria-pressed="true"], .pill[aria-expanded="true"] { background: rgb(219 226 253 / 0.16); border-color: rgb(219 226 253 / 0.45); color: var(--bright); }
+  .pill[aria-pressed="true"] .n { color: var(--bright); }
+  .btn.primary { background: var(--button); border-color: var(--button); color: var(--on-gold); font-weight: 700; }
+  .btn.primary:hover { background: #fff0b0; }
+  .btn.copied, .btn.done-on { border-color: var(--adopt); color: var(--adopt); }
+  .btn[aria-disabled="true"] { opacity: 0.35; pointer-events: none; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--c, var(--bulk)); flex: none; }
+
+  .panes { flex: 1; display: grid; grid-template-columns: minmax(300px, 400px) minmax(0, 1fr); min-height: 0; }
+  .list-pane { display: flex; flex-direction: column; border-right: 1px solid var(--line); background: rgb(10 19 37 / 0.3); min-height: 0; }
+  .list-tools { display: grid; gap: 8px; padding: 12px 14px 10px; border-bottom: 1px solid var(--line); }
+  .tool-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  input[type="search"], select {
+    min-height: 34px; padding: 0 10px; border: 1px solid var(--control); border-radius: 8px;
+    background: var(--popover); color: var(--ink); font-size: 13px;
   }
-  input[type="search"] { min-width: 200px; }
-  .sorts { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; margin-left: auto; }
-  .sorts button {
-    appearance: none; border: 1px solid var(--line); background: var(--bg-3);
-    color: var(--ink); padding: 3px 8px; border-radius: 6px; cursor: pointer; font: inherit; font-size: 12px;
+  input[type="search"] { width: 100%; font-family: inherit; font-size: 15px; }
+  input::placeholder { color: var(--muted); }
+  #more { display: grid; gap: 10px; padding: 4px 2px 2px; max-height: 45dvh; overflow-y: auto; }
+  #more[hidden] { display: none; }
+  .selects { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .selects label { display: grid; grid-template-columns: 58px 1fr; align-items: center; gap: 4px; font-size: 12px; color: var(--muted); }
+  .check { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; cursor: pointer; }
+  .check input { accent-color: var(--gold); width: 16px; height: 16px; }
+  .count { display: flex; justify-content: space-between; gap: 10px; min-height: 20px; font-size: 12.5px; color: var(--muted); }
+  .link { border: 0; padding: 0; background: none; color: var(--button); font-size: 13px; text-decoration: underline; text-underline-offset: 2px; white-space: nowrap; }
+
+  #list { overflow-y: auto; flex: 1; min-height: 0; scroll-padding: 40px 0 8px; }
+  .group {
+    position: sticky; top: -1px; z-index: 1; display: flex; align-items: center; gap: 8px; padding: 9px 14px 8px;
+    background: #10253c; border-bottom: 1px solid var(--line); font-size: 13px; font-weight: 700; color: var(--bright);
   }
-  .sorts button.active { border-color: var(--accent-2); color: var(--accent-2); }
-  .meta { color: var(--muted); font-size: 12px; margin: 4px 0 0; display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; }
-  .meta-actions { display: inline-flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-  .meta-actions label { text-transform: none; letter-spacing: 0; font-size: 12px; color: var(--muted); display: inline-flex; gap: 6px; align-items: center; cursor: pointer; }
-  .ghost {
-    appearance: none; border: 1px solid var(--line); background: var(--bg-3);
-    color: var(--ink); padding: 3px 9px; border-radius: 6px; cursor: pointer;
-    font: inherit; font-size: 12px; white-space: nowrap;
+  .group .n { color: var(--muted); font-weight: 500; }
+  .item { display: grid; gap: 3px; padding: 9px 14px; border-bottom: 1px solid rgb(219 226 253 / 0.07); color: inherit; text-decoration: none; }
+  .item:hover { background: rgb(219 226 253 / 0.05); color: inherit; }
+  .item:focus-visible { outline-offset: -2px; }
+  .item[aria-current="true"] { background: rgb(219 226 253 / 0.14); }
+  .item-title {
+    font-size: 14px; line-height: 1.35; color: var(--bright); overflow: hidden;
+    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow-wrap: anywhere;
   }
-  .ghost:hover, .ghost:focus-visible { border-color: var(--accent); color: #ffe08a; }
-  .ghost.copied { border-color: var(--adopt); color: var(--adopt); background: #1c2a22; }
-  main { padding: 16px 28px 80px; }
-  .row {
-    background: var(--bg-2); border: 1px solid var(--line); border-radius: 10px;
-    padding: 12px 14px 10px; margin: 0 0 8px;
+  .item-meta { display: flex; align-items: center; gap: 7px; font-size: 12px; color: var(--muted); white-space: nowrap; }
+  .item-meta .owner { overflow: hidden; text-overflow: ellipsis; }
+  .item-meta svg { width: 12px; height: 12px; }
+  .num { flex: none; font-family: var(--display); font-weight: 500; font-variant-numeric: tabular-nums; }
+  .badge { margin-left: auto; color: var(--gold); font-weight: 600; }
+  .item.done .item-title { text-decoration: line-through; opacity: 0.6; }
+  .empty { padding: 28px 14px; color: var(--muted); }
+
+  #detail { overflow-y: auto; min-height: 0; padding: 18px 32px 64px; }
+  .detail-in { max-width: 820px; }
+  .bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  .bar .where { font-size: 13px; color: var(--muted); margin-right: auto; padding-left: 4px; }
+  .back { display: none; }
+  h2 { font-size: 27px; line-height: 1.2; font-weight: 700; letter-spacing: -0.03em; color: var(--bright); margin: 22px 0 10px; overflow-wrap: anywhere; text-wrap: pretty; }
+  h2:focus { outline: none; }
+  .kicker { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; font-size: 14px; }
+  .kicker .bucket { display: inline-flex; align-items: center; gap: 7px; font-family: var(--display); font-weight: 700; color: var(--c); }
+  .change { color: var(--gold); font-weight: 600; }
+  .facts { display: flex; flex-wrap: wrap; gap: 8px 28px; margin: 14px 0 0; }
+  .facts dt { font-size: 12px; color: var(--muted); }
+  .facts dd { font-size: 14px; color: var(--bright); }
+  .tags { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 14px; }
+  .tag { font-size: 12px; line-height: 1.4; padding: 2px 8px; border-radius: 6px; background: var(--raised); }
+  .tag.upstream { background: none; box-shadow: inset 0 0 0 1px var(--control); }
+  .next { margin-top: 22px; padding: 14px 16px 15px; border-radius: 10px; background: rgb(219 226 253 / 0.09); }
+  .next p { font-size: 17px; line-height: 1.45; color: var(--bright); }
+  h3 { font-size: 14px; font-weight: 700; letter-spacing: -0.01em; color: var(--bright); margin: 0 0 5px; }
+  .next h3 { color: var(--gold); }
+  .sec { margin-top: 24px; }
+  .sec p { max-width: 72ch; overflow-wrap: anywhere; }
+  .sec p + p, .sec ul { margin-top: 9px; }
+  .sec ul { padding-left: 18px; margin-bottom: 0; }
+  .lead { color: var(--bright); font-size: 16px; }
+  .related { display: grid; gap: 2px; list-style: none; padding: 0 !important; }
+  .related a { display: flex; align-items: center; gap: 9px; padding: 6px 8px; margin-left: -8px; border-radius: 8px; color: var(--ink); text-decoration: none; }
+  .related a:hover { background: var(--raised); color: var(--bright); }
+  .related .t { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  details summary { cursor: pointer; font-family: var(--display); font-weight: 700; font-size: 14px; color: var(--bright); }
+  .comment-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+  .comment-head details { flex: 1; }
+  .message { white-space: pre-wrap; margin-top: 10px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 8px; background: rgb(10 19 37 / 0.5); font-size: 14px; }
+
+  @media (min-width: 761px) { body { height: 100dvh; overflow: hidden; } }
+  @media (max-width: 1000px) { #detail { padding: 16px 20px 48px; } .panes { grid-template-columns: 300px minmax(0, 1fr); } .selects { grid-template-columns: 1fr; } }
+  /* One pane at a time on a phone: the list, or the item in the URL. */
+  @media (max-width: 760px) {
+    .panes { display: block; }
+    .list-pane { border-right: 0; }
+    header.page { padding: 12px 14px; }
+    #buckets { flex-wrap: nowrap; overflow-x: auto; margin: 0 -14px; padding: 2px 14px; scrollbar-width: none; }
+    .pill, .btn, select { min-height: 42px; }
+    input[type="search"], select { min-height: 44px; font-size: 16px; }
+    .item { padding-block: 12px; }
+    h2 { font-size: 23px; }
+    .back { display: inline-flex; }
+    body[data-pane="list"] #detail, body[data-pane="item"] .list-pane, body[data-pane="item"] header.page { display: none; }
   }
-  .row.done { opacity: 0.55; }
-  .row.done .title { text-decoration: line-through; }
-  .row-top { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: baseline; }
-  .id a { font-weight: 650; text-decoration: none; font-variant-numeric: tabular-nums; }
-  .kind { font-size: 11px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); }
-  .title { flex: 1 1 280px; font-weight: 550; }
-  .triage {
-    font-size: 12px; font-weight: 650; padding: 2px 8px; border-radius: 999px;
-    border: 1px solid var(--line); white-space: nowrap;
-  }
-  .triage.merge-now { color: #1b1404; background: var(--merge); border-color: var(--merge); }
-  .triage.adopt { color: #10241c; background: var(--adopt); border-color: var(--adopt); }
-  .triage.review { color: #0e1728; background: var(--review); border-color: var(--review); }
-  .triage.discuss { color: #1d1024; background: var(--discuss); border-color: var(--discuss); }
-  .triage.cleanup { color: #241a0c; background: var(--cleanup); border-color: var(--cleanup); }
-  .triage.close { color: #14181a; background: var(--close); border-color: var(--close); }
-  .triage.reject { color: #2a100c; background: var(--reject); border-color: var(--reject); }
-  .triage.bulk { color: var(--ink); background: #3a382e; }
-  .tags { display: flex; flex-wrap: wrap; gap: 4px; margin: 8px 0 6px; }
-  .tag {
-    font-size: 11px; padding: 2px 7px; border-radius: 4px; background: var(--chip);
-    color: #d9d2b8; border: 1px solid #3d4233;
-  }
-  .tag.upstream-label { background: transparent; border-color: var(--review); color: var(--review); }
-  .tag.strengthens-privacy { color: #b8f0d4; border-color: #3d6b55; }
-  .tag.impacts-privacy { color: #ffc9b8; border-color: #6b3d33; }
-  .tag.security { color: #e0ccff; border-color: #54407a; }
-  .tag.posthog-backed, .tag.posthog-shipped { color: #b8e0ff; border-color: #33556b; }
-  .tag.approved { color: #1b1404; background: var(--merge); border-color: var(--merge); }
-  .tag.change { color: #10241c; background: var(--accent-2); border-color: var(--accent-2); font-weight: 650; }
-  .sub { color: var(--muted); font-size: 12px; }
-  .grid {
-    display: grid; grid-template-columns: 1fr 1fr 1fr 1fr; gap: 10px; margin-top: 8px;
-  }
-  @media (max-width: 1100px) { .grid { grid-template-columns: 1fr 1fr; } }
-  @media (max-width: 700px) { .grid { grid-template-columns: 1fr; } header.page, main { padding-left: 14px; padding-right: 14px; } .flabel { width: 100%; flex-basis: 100%; } .sorts { margin-left: 0; } }
-  .cell h3 {
-    margin: 0 0 4px; font-size: 10px; text-transform: uppercase; letter-spacing: 0.06em;
-    color: var(--muted); font-weight: 650;
-  }
-  .cell p { margin: 0; color: #e6e0cf; }
-  .cell.empty p { color: #6d6858; font-style: italic; }
-  .related a { margin-right: 8px; }
-  .ev-links { margin: 6px 0 0; padding-left: 18px; }
-  .ev-links li { margin: 0 0 4px; }
-  .ev-links a { font-weight: 550; }
-  .empty-board { color: var(--muted); padding: 40px 8px; }
-  .msg { position: relative; display: inline-flex; }
-  .copy-msg {
-    appearance: none; border: 1px solid var(--line); background: var(--bg-3);
-    color: var(--ink); padding: 3px 9px; border-radius: 6px; cursor: pointer;
-    font: inherit; font-size: 12px; white-space: nowrap;
-  }
-  .copy-msg:hover, .copy-msg:focus-visible,
-  .mark-done:hover, .mark-done:focus-visible {
-    border-color: var(--accent); color: #ffe08a;
-  }
-  .copy-msg.copied { border-color: var(--adopt); color: var(--adopt); background: #1c2a22; }
-  .mark-done.done-on { border-color: var(--reject); color: #ffc9b8; }
-  .row-actions { margin-left: auto; display: inline-flex; gap: 6px; align-items: center; }
-  .msg:has(.copy-msg.copied) .msg-tip { display: none; }
-  .msg-tip {
-    display: none; position: absolute; right: 0; top: calc(100% + 6px);
-    z-index: 40; width: min(440px, 78vw); background: #2a2718;
-    border: 1px solid var(--accent); color: var(--ink); padding: 10px 12px;
-    border-radius: 8px; white-space: pre-wrap; font-size: 12px; line-height: 1.45;
-    box-shadow: 0 10px 28px rgba(0,0,0,0.45);
-  }
-  .msg:hover .msg-tip, .msg:focus-within .msg-tip { display: block; }
 </style>
 </head>
-<body>
+<body data-pane="list">
 <header class="page">
-  <h1>rrweb-io/rrweb intake triage</h1>
-  <p class="lede">
-    Snapshot {{SNAPSHOT_DATE}}.
-  </p>
-  <div class="filters">
-    <div class="frow" id="buckets"></div>
-    <div class="frow" id="narrows"></div>
-  </div>
-  <div class="toolbar">
-    <label>Kind
-      <select id="kind">
-        <option value="all">PRs + issues</option>
-        <option value="pr">PRs only</option>
-        <option value="issue">Issues only</option>
-      </select>
-    </label>
-    <label>Who
-      <select id="who">
-        <option value="all">Everyone</option>
-        <option value="maintainer">Maintainers</option>
-        <option value="community">Community</option>
-      </select>
-    </label>
-    <label>Assignee
-      <select id="assignee"></select>
-    </label>
-    <input type="search" id="q" placeholder="Filter title, author, tags, notes…" />
-    <div class="sorts" id="sorts"></div>
-  </div>
-  <p class="meta">
-    <span id="meta-count"></span>
-    <span class="meta-actions">
-      <span id="view-done"></span>
-      <label><input type="checkbox" id="show-done" /> Show done</label>
-      <button type="button" class="ghost" id="copy-done">Copy done IDs</button>
-    </span>
-  </p>
+  <h1>rrweb intake triage</h1>
+  <div id="buckets" role="group" aria-label="Buckets"></div>
+  <span class="snapshot">Snapshot {{SNAPSHOT_DATE}}.</span>
 </header>
-<main id="board"></main>
+<div class="panes">
+  <nav class="list-pane" aria-label="Pull requests and issues">
+    <div class="list-tools">
+      <input type="search" id="q" placeholder="Search number, title, author, notes" aria-label="Search" />
+      <div class="tool-row" id="quick"></div>
+      <div id="more" hidden>
+        <div class="tool-row" id="narrows"></div>
+        <div class="selects">
+          <label>Kind
+            <select id="kind">
+              <option value="all">PRs + issues</option>
+              <option value="pr">PRs only</option>
+              <option value="issue">Issues only</option>
+            </select>
+          </label>
+          <label>Author
+            <select id="who">
+              <option value="all">Everyone</option>
+              <option value="maintainer">Maintainers</option>
+              <option value="community">Community</option>
+            </select>
+          </label>
+          <label>Assignee <select id="assignee"></select></label>
+          <label>Sort <select id="sort"></select></label>
+        </div>
+        <div class="tool-row">
+          <span id="view-done"></span>
+          <label class="check"><input type="checkbox" id="show-done" /> Show done in list</label>
+          <button type="button" class="btn" id="copy-done">Copy done IDs</button>
+        </div>
+      </div>
+      <div class="count"><span id="meta-count"></span><span id="clear"></span></div>
+    </div>
+    <div id="list"></div>
+  </nav>
+  <main id="detail"></main>
+</div>
 <script>
 """
 
@@ -1196,9 +1215,9 @@ const TAG_RANK = {
   "draft": 13, "maintainer": 14, "community": 15, "bulk-updated": 16,
 };
 
-// Row one: buckets. Selected buckets combine as OR; none selected means all.
+// Buckets. Selected buckets combine as OR; none selected means all.
 const BUCKETS = [
-  { id: "merge-now", label: "Merge now", color: "var(--merge)" },
+  { id: "merge-now", label: "Merge now", color: "var(--merge-now)" },
   { id: "adopt", label: "Adopt", color: "var(--adopt)" },
   { id: "review", label: "Review", color: "var(--review)" },
   { id: "discuss", label: "Discuss", color: "var(--discuss)" },
@@ -1206,11 +1225,11 @@ const BUCKETS = [
   { id: "close", label: "Close", color: "var(--close)" },
   { id: "reject", label: "Reject", color: "var(--reject)" },
 ];
-// Row two: narrowing filters. Selected ones combine as AND with the buckets.
+// Narrowing filters. Selected ones combine as AND with the buckets.
 const NARROWS = [
-  { id: "changed", label: "Changed" },
+  { id: "changed", label: "Changed", quick: true },
   { id: "privacy", label: "Strengthens privacy" },
-  { id: "security", label: "Security" },
+  { id: "security", label: "Security", quick: true },
   { id: "waiting", label: "Waiting on review" },
   { id: "posthog", label: "PostHog-backed" },
   { id: "vendor", label: "Other vendors" },
@@ -1225,26 +1244,27 @@ const ICONS = {
   vendor: '<path d="M8 3L2 6l6 3 6-3z"/><path d="M2 10l6 3 6-3"/>',
   "maintainer-close": '<circle cx="8" cy="8" r="5.5"/><path d="M6 6l4 4M10 6l-4 4"/>',
   done: '<path d="M3 8.5l3 3 7-7"/>',
-  clear: '<path d="M4 4l8 8M12 4l-8 8"/>',
+  prev: '<path d="M10 3L5 8l5 5"/>',
+  next: '<path d="M6 3l5 5-5 5"/>',
 };
 function icon(id) {
   return `<svg viewBox="0 0 16 16" aria-hidden="true">${ICONS[id] || ""}</svg>`;
 }
 
 const SORTS = [
-  { id: "recency", label: "Recency" },
+  { id: "triage", label: "Bucket" },
+  { id: "recency", label: "Last updated" },
   { id: "number", label: "Number" },
-  { id: "triage", label: "Triage status" },
   { id: "tags", label: "Tags" },
 ];
 
 const state = {
-  buckets: new Set(["adopt"]), narrow: new Set(), view: "open",
-  kind: "all", who: "all", assignee: "all", q: "", sort: "recency", showDone: false,
+  buckets: new Set(), narrow: new Set(), view: "open", more: false,
+  kind: "all", who: "all", assignee: "all", q: "", sort: "triage", showDone: false,
 };
 
 // Filter choices stay in this browser between loads.
-const FILTER_KEY = "rrweb-triage-filters";
+const FILTER_KEY = "rrweb-triage-filters-2";
 function loadFilters() {
   try {
     const saved = JSON.parse(localStorage.getItem(FILTER_KEY) || "null");
@@ -1465,33 +1485,7 @@ function esc(s) {
 }
 
 function fmtDate(iso) {
-  if (!iso) return "—";
-  return iso.slice(0, 10);
-}
-
-function relatedUrl(id) {
-  const hit = ITEMS.find((x) => x.id === id);
-  if (hit) return hit.url;
-  return "https://github.com/rrweb-io/rrweb/issues/" + id;
-}
-
-function cell(title, text) {
-  const empty = !text;
-  return `<div class="cell${empty ? " empty" : ""}"><h3>${esc(title)}</h3><p>${empty ? "None recorded." : esc(text)}</p></div>`;
-}
-
-function downstreamCell(item) {
-  const links = item.downstreamLinks || [];
-  const empty = !item.downstream && !links.length;
-  const list = links.length
-    ? `<ul class="ev-links">${links.map((l) =>
-        `<li><a href="${esc(l.url)}" target="_blank" rel="noreferrer">${esc(l.label)}</a>${l.note ? " — " + esc(l.note) : ""}</li>`
-      ).join("")}</ul>`
-    : "";
-  const body = item.downstream
-    ? `<p>${esc(item.downstream)}</p>${list}`
-    : (list || `<p>None recorded.</p>`);
-  return `<div class="cell${empty ? " empty" : ""}"><h3>Downstream evidence</h3>${body}</div>`;
+  return iso ? iso.slice(0, 10) : "—";
 }
 
 function changeLabel(item) {
@@ -1499,44 +1493,125 @@ function changeLabel(item) {
   return "Moved from " + (TRIAGE_LABEL[item.movedFrom] || item.movedFrom);
 }
 
-function renderRow(item) {
-  const tags = item.labels.map((l) =>
-    `<span class="tag upstream-label" title="Label on GitHub">${esc(l)}</span>`
-  ).join("") + (item.tags || []).map((t) =>
-    `<span class="tag ${esc(t)}">${esc(TAG_LABEL[t] || t)}</span>`
-  ).join("");
-  const rel = (item.related || []).map((id) =>
-    `<a href="${esc(relatedUrl(id))}" target="_blank" rel="noreferrer">#${id}</a>`
-  ).join("");
-  const review = item.kind === "pr"
-    ? ` · ${esc(item.reviewDecision)}${item.draft ? " · draft" : ""}`
-    : "";
-  const msg = item.message
-    ? `<button type="button" class="copy-msg" data-id="${item.id}" data-kind="${item.kind}">Copy message</button>
-        <span class="msg-tip">${esc(item.message)}</span>`
-    : "";
+// Every item has its own URL: #pr-2075, #issue-1816. The hash is the only
+// record of what is open, so reload, back, forward and shared links all work.
+const byKey = new Map(ITEMS.map((i) => [urlKey(i), i]));
+const byId = new Map(ITEMS.map((i) => [i.id, i]));
+function urlKey(item) {
+  return item.kind + "-" + item.id;
+}
+function current() {
+  return byKey.get(location.hash.slice(1)) || null;
+}
+function isWide() {
+  return window.matchMedia("(min-width: 761px)").matches;
+}
+// Opens an item without adding a history entry. The event is for listeners
+// that mirror the hash, such as claude.ai's address bar.
+function replaceWith(item) {
+  history.replaceState(null, "", "#" + urlKey(item));
+  window.dispatchEvent(new HashChangeEvent("hashchange"));
+}
+// The board on GitHub Pages is the address everyone can open.
+const PUBLIC_URL = "https://roggernaut.github.io/rrweb/docs/triage/";
+function shareUrl(item) {
+  const here = location.protocol.startsWith("http") && !window.claude;
+  return (here ? location.href.split("#")[0] : PUBLIC_URL) + "#" + urlKey(item);
+}
+
+// Who acts next: the name before the colon in "Eoghan: review and merge."
+function owner(item) {
+  const m = /^([\w -]{2,20}):/.exec(item.next || "");
+  return m ? m[1] : "";
+}
+
+function renderItem(item, open) {
+  const who = owner(item);
+  return `<a class="item${isDone(item) ? " done" : ""}" href="#${urlKey(item)}" data-key="${urlKey(item)}"${open ? ' aria-current="true"' : ""} style="--c:var(--${item.triage})">
+    <span class="item-title">${esc(item.title)}</span>
+    <span class="item-meta"><i class="dot" title="${esc(TRIAGE_LABEL[item.triage])}"></i><span class="num">${item.kind === "pr" ? "PR" : "Issue"} ${item.id}</span>${item.draft ? "<span>draft</span>" : ""}${item.tags.includes("security") ? icon("security") : ""}${who ? `<span class="owner">Next: ${esc(who)}</span>` : ""}${item.change ? `<span class="badge">${item.change === "new" ? "New" : "Moved"}</span>` : ""}</span>
+  </a>`;
+}
+
+function renderList(list, open) {
+  if (!list.length) return `<p class="empty">Nothing matches. Clear a filter or the search.</p>`;
+  if (state.sort !== "triage") return list.map((i) => renderItem(i, i === open)).join("");
+  let bucket = null;
+  return list.map((i) => {
+    const head = i.triage === bucket ? "" :
+      `<div class="group" style="--c:var(--${i.triage})"><i class="dot"></i>${esc(TRIAGE_LABEL[i.triage])}<span class="n">${list.filter((x) => x.triage === i.triage).length}</span></div>`;
+    bucket = i.triage;
+    return head + renderItem(i, i === open);
+  }).join("");
+}
+
+// Item numbers in the text become links to that item on the board. Numbers
+// that could be a year or a count link only when the row lists them as related.
+function linkify(text, item) {
+  return esc(text).replace(/(\b(?:PRs?|issues?) )?(?<![\w.,:#/+-])(\d{2,4})(?![\w/+-]|[.,:]\d)/gi, (all, word, num) => {
+    const hit = byId.get(Number(num));
+    if (!hit || hit === item) return all;
+    const sure = word || item.related.includes(hit.id) || (hit.id >= 1000 && (hit.id < 2015 || hit.id > 2030));
+    return sure ? `${word || ""}<a href="#${urlKey(hit)}" title="${esc(hit.title)}">${num}</a>` : all;
+  });
+}
+
+function section(title, body) {
+  return body ? `<section class="sec"><h3>${title}</h3>${body}</section>` : "";
+}
+
+// The first sentence says what the item does; it leads, the rest follows.
+function reasonHtml(item) {
+  const m = /^(.{20,280}?[.?!])\s+(?=[A-Z0-9+])(.+)$/s.exec(item.reason || "");
+  const lead = m ? m[1] : item.reason;
+  return lead ? `<p class="lead">${linkify(lead, item)}</p>${m ? `<p>${linkify(m[2], item)}</p>` : ""}` : "";
+}
+
+const REVIEW_LABEL = { APPROVED: "Approved", CHANGES_REQUESTED: "Changes requested", REVIEW_REQUIRED: "Waiting on review", NONE: "No decision" };
+// Shown in the facts already, or in the kicker.
+const QUIET_TAGS = ["approved", "changes-requested", "waiting-on-review", "maintainer", "community", "draft"];
+
+function renderDetail(item, list) {
+  const at = list.indexOf(item);
+  const step = (to, label, id) => `<a class="btn" ${to ? `href="#${urlKey(to)}"` : 'aria-disabled="true"'} aria-label="${label} item" title="${label} (${id === "prev" ? "K" : "J"})">${icon(id)}</a>`;
   const marked = isDone(item);
-  return `<article class="row${marked ? " done" : ""}" data-id="${item.id}" data-kind="${item.kind}">
-    <div class="row-top">
-      <span class="kind">${item.kind === "pr" ? "PR" : "Issue"}</span>
-      <span class="id"><a href="${esc(item.url)}" target="_blank" rel="noreferrer">#${item.id}</a></span>
-      <span class="title">${esc(item.title)}</span>
-      <span class="triage ${esc(item.triage)}">${esc(TRIAGE_LABEL[item.triage] || item.triage)}</span>
-      ${item.change ? `<span class="tag change" title="Compared with the ${PREVIOUS_DATE} board">${esc(changeLabel(item))}</span>` : ""}
-      <span class="row-actions">
-        <button type="button" class="mark-done ghost${marked ? " done-on" : ""}" data-id="${item.id}" data-kind="${item.kind}">${marked ? "Undo" : "Done"}</button>
-        ${msg ? `<span class="msg">${msg}</span>` : ""}
-      </span>
+  const facts = [
+    ["Author", `${esc(item.authorName || item.author)} (${item.who === "maintainer" ? "maintainer" : "community"})`],
+    ["Assigned to", item.assignees.length ? item.assignees.map(esc).join(", ") : "Nobody"],
+    item.kind === "pr" && ["Review", esc(REVIEW_LABEL[item.reviewDecision] || item.reviewDecision) + (item.draft ? ", draft" : "")],
+    item.changedFiles != null && ["Size", `+${item.additions} −${item.deletions} in ${item.changedFiles} file${item.changedFiles === 1 ? "" : "s"}`],
+    ["Opened", fmtDate(item.createdAt)],
+    ["Updated", fmtDate(item.updatedAt)],
+  ].filter(Boolean);
+  const tags = item.labels.map((l) => `<span class="tag upstream" title="Label on GitHub">${esc(l)}</span>`).join("") +
+    item.tags.filter((t) => !QUIET_TAGS.includes(t)).map((t) => `<span class="tag ${esc(t)}">${esc(TAG_LABEL[t] || t)}</span>`).join("");
+  const related = item.related.map((id) => {
+    const hit = byId.get(id);
+    return hit
+      ? `<li><a href="#${urlKey(hit)}" style="--c:var(--${hit.triage})"><i class="dot" title="${esc(TRIAGE_LABEL[hit.triage])}"></i><span class="num">${id}</span><span class="t">${esc(hit.title)}</span></a></li>`
+      : `<li><a href="https://github.com/rrweb-io/rrweb/issues/${id}" target="_blank" rel="noreferrer"><span class="num">${id}</span><span class="t">On GitHub</span></a></li>`;
+  }).join("");
+  const links = (item.downstreamLinks || []).map((l) =>
+    `<li><a href="${esc(l.url)}" target="_blank" rel="noreferrer">${esc(l.label)}</a>${l.note ? ": " + esc(l.note) : ""}</li>`).join("");
+  return `<article class="detail-in" data-key="${urlKey(item)}" style="--c:var(--${item.triage})">
+    <div class="bar">
+      <a class="btn back" href="#list">${icon("prev")}List</a>
+      ${step(list[at - 1], "Previous", "prev")}${step(at < 0 ? list[0] : list[at + 1], "Next", "next")}
+      <span class="where">${at < 0 ? "Not in the current list" : `${at + 1} of ${list.length}`}</span>
+      <button type="button" class="btn" data-act="link">Copy link</button>
+      <button type="button" class="btn${marked ? " done-on" : ""}" data-act="done"${sharedDone && sharedReadOnly ? " disabled" : ""}>${icon("done")}${marked ? "Undo done" : "Done"}</button>
+      <a class="btn primary" href="${esc(item.url)}" target="_blank" rel="noreferrer">Open on GitHub</a>
     </div>
-    <div class="sub">${esc(item.authorName || item.author)} (@${esc(item.author)}) · ${esc(item.whoLabel)} · updated ${fmtDate(item.updatedAt)} · opened ${fmtDate(item.createdAt)}${review} · ${item.assignees.length ? "assigned to " + item.assignees.map((a) => "@" + esc(a)).join(", ") : "unassigned"}</div>
-    <div class="tags">${tags || '<span class="tag">No extra tags</span>'}</div>
-    <div class="grid">
-      ${downstreamCell(item)}
-      ${cell("Reason", item.reason)}
-      ${cell("Notes", item.notes)}
-      ${cell("Suggested next step", item.next)}
-    </div>
-    ${rel ? `<div class="sub related" style="margin-top:8px">Related: ${rel}</div>` : ""}
+    <h2 tabindex="-1">${esc(item.title)}</h2>
+    <div class="kicker"><span class="bucket"><i class="dot"></i>${esc(TRIAGE_LABEL[item.triage])}</span><span class="num">${item.kind === "pr" ? "PR" : "Issue"} ${item.id}</span>${item.change ? `<span class="change">${esc(changeLabel(item))}</span>` : ""}</div>
+    ${item.next ? `<section class="next"><h3>Next step</h3><p>${linkify(item.next, item)}</p></section>` : ""}
+    ${section("Why", reasonHtml(item))}
+    ${section("Notes", item.notes ? `<p>${linkify(item.notes, item)}</p>` : "")}
+    ${section("Related", related ? `<ul class="related">${related}</ul>` : "")}
+    ${section("Downstream evidence", (item.downstream ? `<p>${esc(item.downstream)}</p>` : "") + (links ? `<ul>${links}</ul>` : ""))}
+    ${item.message ? `<section class="sec comment-head"><details><summary>Suggested comment</summary><div class="message">${esc(item.message)}</div></details><button type="button" class="btn" data-act="message">Copy comment</button></section>` : ""}
+    <dl class="facts sec">${facts.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join("")}</dl>
+    ${tags ? `<div class="tags">${tags}</div>` : ""}
   </article>`;
 }
 
@@ -1565,78 +1640,103 @@ function countWith(buckets, narrow, doneView = false) {
 function renderFilters() {
   const pill = (cls, id, label, pressed, count, lead, style = "") =>
     `<button type="button" class="pill ${cls}" data-id="${id}" aria-pressed="${pressed}"${style ? ` style="${style}"` : ""}>${lead}${esc(label)}<span class="n">${count}</span></button>`;
+  const narrowPill = (n) => pill("narrow", n.id, n.label, state.narrow.has(n.id),
+    countWith(state.buckets, new Set([...state.narrow, n.id])), icon(n.id));
   document.getElementById("buckets").innerHTML =
-    `<span class="flabel">Bucket</span>` +
     BUCKETS.map((b) => pill("bucket", b.id, b.label, state.buckets.has(b.id),
-      countWith(new Set([b.id]), state.narrow), `<i class="dot"></i>`, `--pill:${b.color}`)).join("");
-  const anySelected = state.buckets.size || state.narrow.size;
-  document.getElementById("narrows").innerHTML =
-    `<span class="flabel">Narrow</span>` +
-    NARROWS.map((n) => pill("narrow", n.id, n.label, state.narrow.has(n.id),
-      countWith(state.buckets, new Set([...state.narrow, n.id])), icon(n.id))).join("") +
-    (anySelected ? `<button type="button" class="pill clear" data-id="clear">${icon("clear")}Clear</button>` : "");
+      countWith(new Set([b.id]), state.narrow), `<i class="dot"></i>`, `--c:${b.color}`)).join("");
+  // Changed and Security stay in sight; the rest sit behind Filters, which counts what is on in there.
+  const hidden = NARROWS.filter((n) => !n.quick && state.narrow.has(n.id)).length +
+    ["kind", "who", "assignee"].filter((k) => state[k] !== "all").length + (state.view === "done" ? 1 : 0) + (state.showDone ? 1 : 0);
+  const any = state.buckets.size || state.narrow.size || hidden || state.q;
+  document.getElementById("quick").innerHTML =
+    NARROWS.filter((n) => n.quick).map(narrowPill).join("") +
+    `<button type="button" class="pill" data-id="more" aria-expanded="${state.more}" aria-controls="more">Filters${hidden ? `<span class="n">${hidden} on</span>` : ""}</button>`;
+  document.getElementById("clear").innerHTML = any ? `<button type="button" class="link" data-id="clear">Clear all</button>` : "";
+  document.getElementById("narrows").innerHTML = NARROWS.filter((n) => !n.quick).map(narrowPill).join("");
   document.getElementById("view-done").innerHTML =
-    pill("view", "done", "Done rows", state.view === "done", countWith(null, null, true), icon("done"));
+    pill("view", "done", "Only done", state.view === "done", countWith(null, null, true), icon("done"));
+  document.getElementById("more").hidden = !state.more;
+  for (const k of ["kind", "who", "assignee", "sort"]) document.getElementById(k).value = state[k];
+  document.getElementById("show-done").checked = state.showDone;
 }
 
+// Writes only when the HTML differs, so a teammate's live Done mark does not
+// close an open comment or drop the keyboard focus.
+const written = {};
+function put(id, html) {
+  if (written[id] === html) return false;
+  const el = document.getElementById(id);
+  const focused = document.activeElement?.closest?.("#" + id + " [data-key], #" + id + " [data-act]");
+  const again = focused && (focused.dataset.act ? `[data-act="${focused.dataset.act}"]` : `[data-key="${focused.dataset.key}"]`);
+  el.innerHTML = written[id] = html;
+  if (again) el.querySelector(again)?.focus({ preventScroll: true });
+  return true;
+}
+
+const BOARD_TITLE = document.title;
+let shown = null;
 function render() {
   const list = sorted(filtered());
+  const item = current();
+  if (!item && list.length && isWide()) return replaceWith(list[0]);
   renderFilters();
-  document.getElementById("sorts").innerHTML =
-    `<label>Sort</label>` +
-    SORTS.map((s) =>
-      `<button type="button" data-sort="${s.id}" class="${state.sort === s.id ? "active" : ""}">${esc(s.label)}</button>`
-    ).join("");
   document.getElementById("meta-count").textContent =
-    `${list.length} shown · ${doneCount()} ${!sharedDone ? "done in this browser" : sharedReadOnly ? "done by the team (view only)" : "done by the team"} · snapshot {{SNAPSHOT_DATE}}`;
-  document.getElementById("board").innerHTML = list.length
-    ? list.map(renderRow).join("")
-    : `<p class="empty-board">No rows match these filters.</p>`;
+    `${list.length} of ${ITEMS.length} shown · ${doneCount()} ${!sharedDone ? "done in this browser" : sharedReadOnly ? "done by the team (view only)" : "done by the team"}`;
+  document.body.dataset.pane = item ? "item" : "list";
+  put("list", renderList(list, item));
+  put("detail", item ? renderDetail(item, list) : `<p class="empty">Nothing matches. Clear a filter or the search.</p>`);
+  if (item !== shown) {
+    const from = shown;
+    shown = item;
+    document.title = (item ? `${item.kind === "pr" ? "PR" : "Issue"} ${item.id} · ` : "") + BOARD_TITLE;
+    document.getElementById("detail").scrollTop = 0;
+    if (!isWide()) window.scrollTo(0, 0);
+    const near = item || from;
+    if (near) document.getElementById("list").querySelector(`[data-key="${urlKey(near)}"]`)?.scrollIntoView({ block: "nearest" });
+  }
+}
+
+// After a filter change, an open item that left the list gives way to the first one still in it.
+function refilter() {
+  saveFilters();
+  const list = sorted(filtered());
+  const item = current();
+  if (item && list.length && !list.includes(item) && isWide()) replaceWith(list[0]);
+  else render();
 }
 
 function toggle(set, id) {
   if (set.has(id)) set.delete(id); else set.add(id);
 }
 function onFilterClick(e) {
-  const btn = e.target.closest("button.pill");
+  const btn = e.target.closest("button[data-id]");
   if (!btn) return;
   const id = btn.dataset.id;
-  if (id === "clear") { state.buckets.clear(); state.narrow.clear(); }
+  if (id === "more") { state.more = !state.more; return render(); }
+  if (id === "clear") {
+    state.buckets.clear(); state.narrow.clear();
+    Object.assign(state, { view: "open", kind: "all", who: "all", assignee: "all", q: "", showDone: false });
+    document.getElementById("q").value = "";
+  }
   else if (id === "done") state.view = state.view === "done" ? "open" : "done";
   else if (btn.classList.contains("bucket")) toggle(state.buckets, id);
   else toggle(state.narrow, id);
-  saveFilters();
-  render();
+  refilter();
 }
-document.getElementById("buckets").addEventListener("click", onFilterClick);
-document.getElementById("narrows").addEventListener("click", onFilterClick);
-document.getElementById("view-done").addEventListener("click", onFilterClick);
-document.getElementById("sorts").addEventListener("click", (e) => {
-  const btn = e.target.closest("button[data-sort]");
-  if (!btn) return;
-  state.sort = btn.dataset.sort;
-  saveFilters();
-  render();
-});
-document.getElementById("kind").addEventListener("change", (e) => { state.kind = e.target.value; saveFilters(); render(); });
-document.getElementById("who").addEventListener("change", (e) => { state.who = e.target.value; saveFilters(); render(); });
+for (const id of ["buckets", "quick", "narrows", "view-done", "clear"]) document.getElementById(id).addEventListener("click", onFilterClick);
 document.getElementById("assignee").innerHTML =
   `<option value="all">Anyone</option><option value="none">Unassigned</option>` +
   [...new Set(ITEMS.flatMap((i) => i.assignees))].sort().map((a) =>
-    `<option value="${esc(a)}">@${esc(a)}</option>`
+    `<option value="${esc(a)}">${esc(a)}</option>`
   ).join("");
-document.getElementById("assignee").addEventListener("change", (e) => { state.assignee = e.target.value; render(); });
-document.getElementById("q").addEventListener("input", (e) => { state.q = e.target.value; render(); });
-document.getElementById("show-done").addEventListener("change", (e) => {
-  state.showDone = e.target.checked;
-  render();
-});
-document.getElementById("copy-done").addEventListener("click", async (e) => {
-  const btn = e.currentTarget;
-  const lines = doneItems().map((item) =>
-    `${item.kind === "pr" ? "PR" : "Issue"} ${item.id}  ${item.title}`
-  );
-  const text = lines.length ? lines.join("\n") : "None marked done.";
+document.getElementById("sort").innerHTML = SORTS.map((s) => `<option value="${s.id}">${esc(s.label)}</option>`).join("");
+for (const id of ["kind", "who", "assignee", "sort"])
+  document.getElementById(id).addEventListener("change", (e) => { state[id] = e.target.value; refilter(); });
+document.getElementById("q").addEventListener("input", (e) => { state.q = e.target.value; refilter(); });
+document.getElementById("show-done").addEventListener("change", (e) => { state.showDone = e.target.checked; refilter(); });
+
+async function copy(btn, text) {
   try {
     await navigator.clipboard.writeText(text);
   } catch {
@@ -1647,51 +1747,53 @@ document.getElementById("copy-done").addEventListener("click", async (e) => {
     document.execCommand("copy");
     ta.remove();
   }
+  const label = btn.textContent;
   btn.classList.add("copied");
   btn.textContent = "Copied";
+  btn.disabled = true;
   setTimeout(() => {
     btn.classList.remove("copied");
-    btn.textContent = "Copy done IDs";
+    btn.textContent = label;
+    btn.disabled = false;
   }, 1400);
+}
+document.getElementById("copy-done").addEventListener("click", (e) => {
+  const lines = doneItems().map((item) => `${item.kind === "pr" ? "PR" : "Issue"} ${item.id}  ${item.title}`);
+  copy(e.currentTarget, lines.length ? lines.join("\n") : "None marked done.");
 });
-document.getElementById("board").addEventListener("click", async (e) => {
-  const doneBtn = e.target.closest("button.mark-done");
-  if (doneBtn) {
-    const id = Number(doneBtn.dataset.id);
-    const kind = doneBtn.dataset.kind;
-    const item = ITEMS.find((x) => x.id === id && x.kind === kind);
-    if (!item) return;
-    setDone(item, !isDone(item));
-    render();
-    return;
-  }
-  const btn = e.target.closest("button.copy-msg");
-  if (!btn) return;
-  const id = Number(btn.dataset.id);
-  const kind = btn.dataset.kind;
-  const item = ITEMS.find((x) => x.id === id && x.kind === kind);
-  if (!item || !item.message) return;
-  try {
-    await navigator.clipboard.writeText(item.message);
-  } catch {
-    const ta = document.createElement("textarea");
-    ta.value = item.message;
-    document.body.appendChild(ta);
-    ta.select();
-    document.execCommand("copy");
-    ta.remove();
-  }
-  btn.classList.add("copied");
-  btn.textContent = "Copied";
-  setTimeout(() => {
-    btn.classList.remove("copied");
-    btn.textContent = "Copy message";
-  }, 1400);
+
+// Marking Done moves on to the next item, so a meeting can work down the list.
+function toggleDone(item) {
+  const list = sorted(filtered());
+  const at = list.indexOf(item);
+  const on = !isDone(item);
+  setDone(item, on);
+  const next = on && !state.showDone && state.view !== "done" && at >= 0 ? list[at + 1] || list[at - 1] : null;
+  if (next) location.hash = urlKey(next);
+  else render();
+}
+document.getElementById("detail").addEventListener("click", (e) => {
+  const btn = e.target.closest("button[data-act]");
+  const item = current();
+  if (!btn || !item) return;
+  if (btn.dataset.act === "done") toggleDone(item);
+  else copy(btn, btn.dataset.act === "link" ? shareUrl(item) : item.message);
+});
+
+window.addEventListener("hashchange", render);
+window.addEventListener("resize", () => { if (!current() && isWide()) render(); });
+window.addEventListener("keydown", (e) => {
+  if (e.metaKey || e.ctrlKey || e.altKey || e.target.closest?.("input, select, textarea")) return;
+  if (e.key === "/") { e.preventDefault(); document.getElementById("q").focus(); return; }
+  const by = { j: 1, k: -1 }[e.key];
+  const item = current();
+  if (!by || !item) return;
+  const list = sorted(filtered());
+  const to = list[list.indexOf(item) + by];
+  if (to) location.hash = urlKey(to);
 });
 
 loadFilters();
-document.getElementById("kind").value = state.kind;
-document.getElementById("who").value = state.who;
 render();
 connectShared();
 </script>
@@ -1712,13 +1814,8 @@ def render_html(items: list[dict]) -> str:
 
 
 def artifact_html(html: str) -> str:
-    """The same page for a claude.ai artifact, which supplies its own doctype,
-    head and body, and lists pages by title."""
-    head = re.search(r"<head>(.*?)</head>", html, re.S).group(1)
-    body = re.search(r"<body[^>]*>(.*)</body>", html, re.S).group(1)
-    head = re.sub(r'<meta (charset|name="viewport")[^>]*>\s*', "", head)
-    head = re.sub(r"<title>.*?</title>", "<title>rrweb Intake Triage</title>", head)
-    return head.strip() + "\n" + body.strip() + "\n"
+    """The same page for the claude.ai artifact, which lists pages by title."""
+    return re.sub(r"<title>.*?</title>", "<title>rrweb Intake Triage</title>", html, count=1)
 
 
 def main() -> None:
