@@ -49,6 +49,8 @@ its row. The first round covers eight rows:
 - 2089 moved from Review to Request clean-up after the review on the PR.
 - 1733 moved from Review to Close: 1865 has the same change.
 - 2085, 2086, 2090 and 2104 keep their bucket and have new notes.
+- The reviews of 2085, 2086, 2090, 2092, 2093 and 2104 are now on the PRs.
+- 2086 and 2087 list the privacy gaps found in how select values are recorded.
 
 ## Since 2026-12-18
 
