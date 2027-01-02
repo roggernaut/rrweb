@@ -57,6 +57,12 @@ The second round covers seven rows:
 - 1938 and 2110 moved from Adopt to Request clean-up.
 - 2114 moved from Review to Request clean-up.
 - 2013, 2014, 2060 and 2125 stay in Adopt and have new notes.
+- These seven reviews are now on the PRs.
+
+Third round:
+
+- 1796 moved from Adopt to Request clean-up.
+- 1950 stays in Adopt. Its notes list older privacy gaps in input recording.
 
 ## Since 2026-12-18
 
