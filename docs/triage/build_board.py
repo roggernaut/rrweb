@@ -1075,9 +1075,9 @@ HTML_HEAD = r"""<!DOCTYPE html>
   .kicker { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; font-size: 14px; }
   .kicker .bucket { display: inline-flex; align-items: center; gap: 7px; font-family: var(--display); font-weight: 700; color: var(--c); }
   .change { color: var(--gold); font-weight: 600; }
-  .facts { display: flex; flex-wrap: wrap; gap: 8px 28px; margin: 14px 0 0; }
-  .facts dt { font-size: 12px; color: var(--muted); }
-  .facts dd { font-size: 14px; color: var(--bright); }
+  .facts { display: flex; flex-wrap: wrap; gap: 2px 13px; margin-top: 8px; font-size: 12.5px; color: var(--muted); }
+  .facts div { display: flex; gap: 5px; }
+  .facts dd { color: var(--ink); }
   .tags { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 14px; }
   .tag { font-size: 12px; line-height: 1.4; padding: 2px 8px; border-radius: 6px; background: var(--raised); }
   .tag.upstream { background: none; box-shadow: inset 0 0 0 1px var(--control); }
@@ -1577,7 +1577,7 @@ function renderDetail(item, list) {
   const marked = isDone(item);
   const facts = [
     ["Author", `${esc(item.authorName || item.author)} (${item.who === "maintainer" ? "maintainer" : "community"})`],
-    ["Assigned to", item.assignees.length ? item.assignees.map(esc).join(", ") : "Nobody"],
+    ["Assigned", item.assignees.length ? item.assignees.map(esc).join(", ") : "Nobody"],
     item.kind === "pr" && ["Review", esc(REVIEW_LABEL[item.reviewDecision] || item.reviewDecision) + (item.draft ? ", draft" : "")],
     item.changedFiles != null && ["Size", `+${item.additions} −${item.deletions} in ${item.changedFiles} file${item.changedFiles === 1 ? "" : "s"}`],
     ["Opened", fmtDate(item.createdAt)],
@@ -1604,13 +1604,13 @@ function renderDetail(item, list) {
     </div>
     <h2 tabindex="-1">${esc(item.title)}</h2>
     <div class="kicker"><span class="bucket"><i class="dot"></i>${esc(TRIAGE_LABEL[item.triage])}</span><span class="num">${item.kind === "pr" ? "PR" : "Issue"} ${item.id}</span>${item.change ? `<span class="change">${esc(changeLabel(item))}</span>` : ""}</div>
+    <dl class="facts">${facts.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join("")}</dl>
     ${item.next ? `<section class="next"><h3>Next step</h3><p>${linkify(item.next, item)}</p></section>` : ""}
     ${section("Why", reasonHtml(item))}
     ${section("Notes", item.notes ? `<p>${linkify(item.notes, item)}</p>` : "")}
     ${section("Related", related ? `<ul class="related">${related}</ul>` : "")}
     ${section("Downstream evidence", (item.downstream ? `<p>${esc(item.downstream)}</p>` : "") + (links ? `<ul>${links}</ul>` : ""))}
     ${item.message ? `<section class="sec comment-head"><details><summary>Suggested comment</summary><div class="message">${esc(item.message)}</div></details><button type="button" class="btn" data-act="message">Copy comment</button></section>` : ""}
-    <dl class="facts sec">${facts.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join("")}</dl>
     ${tags ? `<div class="tags">${tags}</div>` : ""}
   </article>`;
 }
