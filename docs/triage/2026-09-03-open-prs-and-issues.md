@@ -61,7 +61,7 @@ The second round covers seven rows:
 
 Third round:
 
-- 1392, 1463, 1686, 1796, 1962, 1980, 1988 and 2113 moved from Adopt to Request clean-up.
+- 1392, 1463, 1686, 1796, 1810, 1962, 1980, 1988 and 2113 moved from Adopt to Request clean-up.
 - 1988 lists two privacy gaps in shadow DOM recording.
 - 1802 stays in Adopt but needs a test.
 - 1290 moved from Adopt to Discuss, because draft 1951 covers what is left of it.
