@@ -40,6 +40,16 @@ can merge as soon as someone presses the button.
 
 ---
 
+## Later on 2027-01-02: reviews of the Adopt bucket
+
+Every Adopt PR is getting a full review, and the findings go in the Notes of
+its row. The first round covers eight rows:
+
+- 2092 and 2093 moved from Review to Adopt. CI has to be approved first.
+- 2089 moved from Review to Request clean-up after the review on the PR.
+- 1733 moved from Review to Close: 1865 has the same change.
+- 2085, 2086, 2090 and 2104 keep their bucket and have new notes.
+
 ## Since 2026-12-18
 
 Refreshed by hand on 2027-01-02. The fork's scheduled refresh has not fired
